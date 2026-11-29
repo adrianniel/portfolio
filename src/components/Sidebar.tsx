@@ -14,6 +14,7 @@ const NAV: Item[] = [
   { name: 'work', n: '02', label: 'Work', count: projects.length },
   { name: 'certificates', n: '03', label: 'Certificates', count: certificates.length },
   { name: 'contact', n: '04', label: 'Contact' },
+  { name: 'board', n: '05', label: 'Pinboard' },
 ]
 
 function Status() {

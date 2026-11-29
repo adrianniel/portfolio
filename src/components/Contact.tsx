@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { profile } from '../data/content'
 import { Clock } from './Clock'
 import { Reveal } from './Reveal'
+import { to } from '../lib/router'
 import { View } from './View'
 
 export function Contact() {
@@ -20,7 +21,7 @@ export function Contact() {
   }
 
   return (
-    <View number="04" kicker="Contact" title="Let's build something together." say="This is where it gets real.">
+    <View number="04" kicker="Contact" title="Let's build something together." say="This is where it gets real." next={{ label: 'Pinboard', href: to({ name: 'board' }) }}>
       <Reveal className="max-w-[32rem] text-lg leading-relaxed text-ink-soft text-pretty">
         I'm open to internships, freelance work and good conversations about software. Write to me and I'll get
         back to you within a day or two.

@@ -60,6 +60,7 @@ const ON_SWITCH: Record<Section, string> = {
   work: 'To the work! The good part.',
   certificates: 'Certificates. He did his homework.',
   contact: 'Contact! Good choice.',
+  board: 'The Pinboard! Leave Niel a note.',
 }
 
 const SLEEP_TALK = ['Zzz… five more minutes.', 'Mmh… it is night. Flip the moon to wake me.', 'Zzz…']
@@ -312,6 +313,10 @@ export class GuideController {
     window.addEventListener('resize', this.onScroll)
     window.addEventListener('pointermove', this.onPointerMove, { passive: true })
     window.addEventListener('pointerdown', this.onTap, { passive: true })
+    // The pinboard pans and zooms without scrolling: re-measure when it moves.
+    window.addEventListener('pako:reflow', this.onReflow)
+    // "Look at this!": fly to an element and say something (a new note).
+    window.addEventListener('pako:announce', this.onAnnounce)
     this.bird.addEventListener('pointerdown', this.onDown)
     this.bird.addEventListener('pointermove', this.onHoldMove)
     this.bird.addEventListener('pointerup', this.onUp)
@@ -325,6 +330,8 @@ export class GuideController {
     window.removeEventListener('resize', this.onScroll)
     window.removeEventListener('pointermove', this.onPointerMove)
     window.removeEventListener('pointerdown', this.onTap)
+    window.removeEventListener('pako:reflow', this.onReflow)
+    window.removeEventListener('pako:announce', this.onAnnounce)
     cancelAnimationFrame(this.flight)
     cancelAnimationFrame(this.holdFrame)
     clearInterval(this.talkTimer)
@@ -648,6 +655,22 @@ export class GuideController {
     if (e.pointerType === 'touch') return
     this.cursor = { x: e.clientX, y: e.clientY }
     this.markActive()
+  }
+
+  private reflowFrame = 0
+  private onReflow = () => {
+    if (this.reflowFrame) return
+    this.reflowFrame = requestAnimationFrame(() => {
+      this.reflowFrame = 0
+      this.refresh()
+    })
+  }
+
+  private onAnnounce = (e: Event) => {
+    const { el, line } = (e as CustomEvent<{ el: HTMLElement; line: string }>).detail
+    if (this.night || this.held || !el?.isConnected) return
+    this.seen.add(el)
+    this.fly(el, line, 9000)
   }
 
   /** On touch screens a tap is where the reader is looking. */
