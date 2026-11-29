@@ -11,7 +11,7 @@ import { Reveal } from './Reveal'
 
 /*
  * The Pinboard: an endless board with Niel's photo pinned in the middle and
- * visitors' sticky notes all around it. Drag the board to look around,
+ * what visitors say about him, on sticky notes, all around it. Drag the board to look around,
  * Ctrl/⌘ + scroll or pinch to zoom. Notes you posted can be dragged to a new
  * spot or taken down; nobody can edit a note.
  */
@@ -87,7 +87,7 @@ function StickyNote({
       className={`note note-${note.color} ${movable ? 'is-movable' : ''} ${fresh ? 'is-fresh' : ''}`}
       style={style}
       data-note={note.id}
-      data-say={`A note from ${note.name}.`}
+      data-say={`${note.name} says this about Niel.`}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
@@ -100,7 +100,7 @@ function StickyNote({
       </p>
       {mine.has(note.id) && <span className="note-badge">yours</span>}
       {canChange(note.id) && !confirming && (
-        <button type="button" className="note-delete" onClick={() => setConfirming(true)} aria-label={`Take down the note from ${note.name}`}>
+        <button type="button" className="note-delete" onClick={() => setConfirming(true)} aria-label={`Take down the message from ${note.name}`}>
           ✕
         </button>
       )}
@@ -192,11 +192,11 @@ export function Board() {
   useEffect(
     () =>
       onNewNote((note) => {
-        setToast({ text: `New note from ${note.name}`, note })
+        setToast({ text: `${note.name} said something about Niel`, note })
         setFresh(note.id)
         window.setTimeout(() => {
           const el = document.querySelector(`[data-note="${note.id}"]`)
-          if (el) window.dispatchEvent(new CustomEvent('pako:announce', { detail: { el, line: `New note from ${note.name}!` } }))
+          if (el) window.dispatchEvent(new CustomEvent('pako:announce', { detail: { el, line: `${note.name} just said something!` } }))
         }, 250)
       }),
     [],
@@ -265,7 +265,7 @@ export function Board() {
         onPointerCancel={onUp}
         onPointerLeave={() => setGhost(null)}
         role="region"
-        aria-label="Pinboard. Drag to look around."
+        aria-label="Pinboard of messages about Niel. Drag to look around."
       >
         <div className="board-canvas" style={canvasStyle}>
           <PinnedPhoto className="board-photo" />
@@ -288,7 +288,7 @@ export function Board() {
 
         {placing && (
           <p className="board-hint" role="status">
-            {placing.busy ? 'Pinning…' : 'Click anywhere on the board to pin your note.'}{' '}
+            {placing.busy ? 'Pinning…' : 'Click anywhere on the board to pin your message.'}{' '}
             <button type="button" onClick={() => placing.cancel()} className="underline underline-offset-4">
               Cancel
             </button>
@@ -323,20 +323,16 @@ export function Board() {
       {/* The heading floats over the top of the board, on frosted glass. */}
       <header ref={headRef} className="board-head">
         <div className="board-head-row">
-          <div className="max-w-[36rem]">
-            <p className="label mb-3">05 — Pinboard</p>
+          <div>
+            <p className="label mb-1.5">05 — Pinboard</p>
             <Reveal
               as="h1"
               id="view-title"
               stagger={45}
-              say="The Pinboard! Leave Niel a note."
-              className="font-display text-[clamp(1.9rem,4.4vw,2.9rem)] leading-[1.02] tracking-[-0.015em] text-balance"
+              say="Tell everyone what Niel is like!"
+              className="font-display text-[clamp(1.5rem,3.2vw,2.1rem)] leading-[1.05] tracking-[-0.01em]"
             >
-              Leave Niel a note.
-            </Reveal>
-            <Reveal className="mt-3 max-w-[32rem] text-[0.95rem] leading-relaxed text-ink-soft text-pretty">
-              A wall for whatever you want to say: hello, feedback, a joke. Pin it anywhere around the photo. No
-              account needed; you can take your own notes down later.
+              Say anything about Niel.
             </Reveal>
           </div>
           <div className="board-head-action">
@@ -347,10 +343,10 @@ export function Board() {
                 setPlacing(null)
                 setGhost(null)
                 setFresh(note.id)
-                setToast({ text: 'Your note is up!', note })
+                setToast({ text: 'Thanks! Your message is up.', note })
                 window.setTimeout(() => {
                   const el = document.querySelector(`[data-note="${note.id}"]`)
-                  if (el) window.dispatchEvent(new CustomEvent('pako:announce', { detail: { el, line: `Nice note, ${note.name}!` } }))
+                  if (el) window.dispatchEvent(new CustomEvent('pako:announce', { detail: { el, line: `Thanks, ${note.name}!` } }))
                 }, 250)
               }}
             />

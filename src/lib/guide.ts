@@ -60,7 +60,7 @@ const ON_SWITCH: Record<Section, string> = {
   work: 'To the work! The good part.',
   certificates: 'Certificates. He did his homework.',
   contact: 'Contact! Good choice.',
-  board: 'The Pinboard! Leave Niel a note.',
+  board: 'The Pinboard! What do people say about Niel?',
 }
 
 const SLEEP_TALK = ['Zzz… five more minutes.', 'Mmh… it is night. Flip the moon to wake me.', 'Zzz…']

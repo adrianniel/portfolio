@@ -5,8 +5,8 @@ import type { Note, NoteColor } from '../lib/board'
 import { setTyping } from '../lib/presence'
 
 /*
- * Writing a note: 1) your name (required), 2) the message and a paper
- * colour, 3) a click on the board to pin it.
+ * Saying something about Niel: 1) your name (required), 2) the message and
+ * a paper colour, 3) a click on the board to pin it.
  */
 
 export type Placing = {
@@ -70,7 +70,7 @@ export function Compose({
     if (busy) return
     const typed = name.trim()
     if (!typed) {
-      setError('Please tell me your name first.')
+      setError('Please enter your name first.')
       return
     }
     setBusy(true)
@@ -99,7 +99,7 @@ export function Compose({
   const submitNote = (e: FormEvent) => {
     e.preventDefault()
     if (!message.trim()) {
-      setError('Write something first.')
+      setError('Write something about Niel first.')
       return
     }
     setError('')
@@ -144,7 +144,7 @@ export function Compose({
   if (step === 'closed') {
     return placing ? null : (
       <button type="button" onClick={open} className="btn-ember px-5! py-3! text-[0.95rem]!">
-        Leave a note
+        Say something
         <span aria-hidden="true" className="font-mono text-sm">
           +
         </span>
@@ -153,11 +153,11 @@ export function Compose({
   }
 
   return (
-    <div ref={panel} className="compose w-full max-w-[22rem] rounded-[4px] border border-ink bg-cream p-4 shadow-[0_18px_40px_-24px_rgb(22_19_15/0.55)]">
+    <div ref={panel} className="compose rounded-[4px] border border-ink bg-cream p-4 shadow-[0_18px_40px_-24px_rgb(22_19_15/0.55)]">
       {step === 'name' && (
         <form onSubmit={submitName} noValidate>
           <label htmlFor={ids.name} className="label mb-2 block">
-            Step 1 of 3 · Your name
+            Step 1 of 3 · Who are you?
           </label>
           <input
             id={ids.name}
@@ -167,7 +167,7 @@ export function Compose({
             autoComplete="given-name"
             autoFocus
             required
-            placeholder="So people know who wrote it"
+            placeholder="Your name"
             className="w-full border-b border-ink/30 bg-transparent py-1.5 text-base placeholder:text-ink-soft/60 focus:border-ink focus:outline-none"
           />
           {error && <p className="mt-3 text-sm font-medium text-ink">{error}</p>}
@@ -186,7 +186,7 @@ export function Compose({
       {step === 'write' && (
         <form onSubmit={submitNote} noValidate>
           <label htmlFor={ids.message} className="label mb-2 flex justify-between">
-            <span>Step 2 of 3 · Your note</span>
+            <span>Step 2 of 3 · About Niel</span>
             <span aria-live="polite">
               {message.length}/{MAX}
             </span>
@@ -198,7 +198,7 @@ export function Compose({
             rows={4}
             autoFocus
             required
-            placeholder={`Hi Niel, it's ${name}…`}
+            placeholder="What is Niel like? How you know him, what he is good at, a story…"
             className="w-full resize-none rounded-[2px] border border-ink/25 bg-transparent p-2 text-base leading-snug placeholder:text-ink-soft/60 focus:border-ink focus:outline-none"
           />
           <fieldset className="mt-3 flex items-center gap-2">

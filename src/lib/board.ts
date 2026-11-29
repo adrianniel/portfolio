@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { realtime, rest, rpc } from './supabase'
 
 /*
- * The pinboard's data: every note, kept live with Supabase Realtime.
+ * The pinboard's data: every message (a sticky note), kept live with Supabase Realtime.
  *  - Notes load once over REST, then INSERT/UPDATE/DELETE stream in.
  *  - While someone drags a note, its position is broadcast so everyone sees
  *    it move; the final spot is saved when they let go.
