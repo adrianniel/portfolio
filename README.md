@@ -23,7 +23,11 @@ Personal portfolio of **Niel Adrian Garig**, full-stack developer from Bohol, Ph
   breathes, blinks, looks around, preens, flicks her tail and sometimes buzzes
   round to face the other way. On a page switch she hops onto the sidebar
   first, then explores the new view; she follows you as you scroll, and a click
-  makes her buzz and say something. Perches are plain HTML attributes:
+  makes her buzz and say something. She keeps close to the reader: while the
+  mouse moves she only perches within about 300px of the cursor, and once it
+  rests for 7 seconds she may explore the rest of the page. At night (the
+  sun/moon switch, top right) she flies home to her nest on the branch in the
+  corner and falls asleep, Zzz and all. Perches are plain HTML attributes:
   `data-say="…"` (her line) and optional `data-perch="text|center|start"`.
   Logic in `src/lib/guide.ts`, sprite in `src/components/Bird.tsx`.
 - **Text comes into focus** word by word as it scrolls into view.
@@ -37,6 +41,9 @@ Personal portfolio of **Niel Adrian Garig**, full-stack developer from Bohol, Ph
 | Cream | `#f2ebdc` | Background |
 | Ink | `#16130f` | Text, cursors, rules |
 | Ember | `#a9441a` | Only the things that should be clicked |
+
+Night mode swaps cream and ink (`#14120e` page, `#ece4d4` text); ember stays.
+The choice is remembered and applied before first paint.
 
 Type: [Doto](https://fonts.google.com/specimen/Doto) for the name and numbers,
 [Gloock](https://fonts.google.com/specimen/Gloock) for headings,
