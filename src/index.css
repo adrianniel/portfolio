@@ -1137,7 +1137,7 @@
 }
 
 .cert-dialog.is-closing::backdrop {
-  animation: cert-backdrop-out 0.42s ease-in forwards;
+  animation: cert-backdrop-out 0.54s cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
 
 @keyframes cert-backdrop-in {

@@ -8,9 +8,9 @@ import { to } from '../lib/router'
 import { SwarmImage } from './SwarmImage'
 import { View } from './View'
 
-// macOS-like: a quick, soft zoom out of the icon, and a slightly faster return.
+// macOS/iOS-like: a quick, soft zoom out of the icon, and an easy glide back.
 const OPEN = { duration: 560, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1)' }
-const CLOSE = { duration: 420, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }
+const CLOSE = { duration: 540, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }
 
 /**
  * The transform that puts the panel's picture exactly over the thumbnail.
@@ -25,6 +25,8 @@ function fromThumb(panel: HTMLElement, img: HTMLElement, thumb: HTMLElement) {
   const y = t.top - p.top - (i.top - p.top) * s
   return `translate(${x}px, ${y}px) scale(${s})`
 }
+
+const scaleTo = (img: HTMLElement, thumb: HTMLElement) => thumb.getBoundingClientRect().width / img.getBoundingClientRect().width
 
 export function Certificates() {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -73,13 +75,22 @@ export function Certificates() {
     }
     if (!t || !panel.current || !picture.current || prefersReducedMotion()) return done()
     closing.current = true
-    t.style.visibility = 'hidden'
     d.classList.add('is-closing')
-    meta.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' })
+    // The thumbnail is back in its spot right away (under the fading backdrop),
+    // so the certificate can land on it and dissolve into it: no pop at the end.
+    t.style.visibility = ''
+    meta.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' })
+    const paper = getComputedStyle(panel.current).backgroundColor
+    const end = fromThumb(panel.current, picture.current, t)
+    const s = scaleTo(picture.current, t)
     const anim = panel.current.animate(
       [
-        { transform: 'none', opacity: 1 },
-        { transform: fromThumb(panel.current, picture.current, t), opacity: 0.85 },
+        { transform: 'none', opacity: 1, backgroundColor: paper, boxShadow: '0 40px 90px -30px rgb(0 0 0 / 0.6)', borderRadius: '2px' },
+        // The paper frame and shadow melt away as it shrinks...
+        { opacity: 1, backgroundColor: 'rgb(0 0 0 / 0)', boxShadow: '0 0 0 0 rgb(0 0 0 / 0)', offset: 0.55 },
+        // ...and it fades into the thumbnail over the last stretch.
+        { opacity: 0.9, offset: 0.8 },
+        { transform: end, opacity: 0, backgroundColor: 'rgb(0 0 0 / 0)', boxShadow: '0 0 0 0 rgb(0 0 0 / 0)', borderRadius: `${3 / s}px` },
       ],
       { ...CLOSE, fill: 'forwards' },
     )
