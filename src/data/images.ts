@@ -60,6 +60,15 @@ export const images = {
     "width": 1440,
     "height": 900
   },
+  "projects/stockflow": {
+    "base": "img/projects/stockflow",
+    "widths": [
+      720,
+      1440
+    ],
+    "width": 1440,
+    "height": 900
+  },
   "projects/tumbli": {
     "base": "img/projects/tumbli",
     "widths": [

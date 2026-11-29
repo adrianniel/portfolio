@@ -42,6 +42,24 @@ export type Project = {
 
 export const projects: Project[] = [
   {
+    slug: 'stockflow',
+    name: 'StockFlow',
+    year: '2026',
+    status: 'Live',
+    kind: 'SaaS web app',
+    short: 'Batch-based inventory, sales, credit and profit tracking for small shops.',
+    summary:
+      'A multi-tenant inventory and profit system for small businesses, built first for auto-parts shops in the Philippines. Stock arrives in batches that keep their own prices, customers can buy on credit and pay in installments, and every shop sees only its own data.',
+    note: 'Many shops share one app, and row-level security keeps each one to itself.',
+    guide: 'StockFlow: know your stock, know your profit.',
+    stack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Supabase'],
+    image: 'projects/stockflow',
+    links: [
+      { label: 'Visit site', href: 'https://stockflow-phi-lime.vercel.app' },
+      { label: 'Source', href: 'https://github.com/adrianniel/stockflow' },
+    ],
+  },
+  {
     slug: 'tumbli',
     name: 'Tumbli',
     year: '2026',
