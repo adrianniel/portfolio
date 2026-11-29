@@ -2,7 +2,7 @@
 
 Personal portfolio of **Niel Adrian Garig**, full-stack developer from Bohol, Philippines.
 
-**Live:** https://adrianniel.github.io/portfolio/
+**Live:** https://nieladrian.vercel.app/
 
 ## What makes it different
 
@@ -59,7 +59,7 @@ Type: [Doto](https://fonts.google.com/specimen/Doto) for the name and numbers,
 - [Supabase Realtime](https://supabase.com/docs/guides/realtime/presence) for presence,
   loaded only after the page is idle (`src/lib/presence.ts`)
 - Prerendered at build time (`scripts/prerender.mjs`) with inlined CSS and preloaded fonts
-- Deployed to GitHub Pages by GitHub Actions on every push to `main`
+- Deployed on Vercel on every push to `main`
 
 ## Getting started
 
