@@ -127,7 +127,7 @@ export function Sidebar({ route }: { route: Route }) {
       </aside>
 
       {/* Mobile: a slim bar with a full-screen menu. */}
-      <div className="sticky top-0 z-40 flex items-center justify-between border-b border-ink/10 bg-cream/85 px-5 py-3.5 backdrop-blur-md lg:hidden">
+      <div className="sticky top-0 z-40 flex items-center justify-between border-b border-ink/10 bg-cream/55 px-5 py-3.5 backdrop-blur-xl backdrop-saturate-[1.8] lg:hidden">
         <a href={to({ name: 'home' })} className="font-dot text-[1.4rem] leading-none font-black">
           Niel Adrian
         </a>
