@@ -3,6 +3,7 @@ import { images } from '../data/images'
 import type { ImageKey } from '../data/images'
 import { fallbackSrc, srcSet } from '../lib/img'
 import { prefersReducedMotion, useInView } from '../lib/useInView'
+import { buildLayers } from '../lib/xray'
 
 type Props = {
   image: ImageKey
@@ -49,11 +50,18 @@ type Cursor = {
 }
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
-const FADE = 260
+/** The structure trace that sweeps down before the cursors arrive. */
+const TRACE = 560
+/** How long a hit tile shows its X-ray before the photo comes through. */
+const XRAY = 320
+const FADE = 280
+const easeOut = (t: number) => 1 - (1 - t) ** 3
 
 /**
- * An image that a swarm of cursors builds tile by tile when it scrolls into
- * view. The real <img> is always in the DOM; the canvas only covers it while
+ * An image that is rebuilt in front of you when it scrolls into view: first a
+ * scan line traces its structure (a blueprint of its edges), then a swarm of
+ * cursors works through it tile by tile; each tile flashes as an X-ray before
+ * the photo comes through. Cut-outs keep their silhouette the whole time. The real <img> is always in the DOM; the canvas only covers it while
  * the swarm works, and is skipped entirely with reduced motion.
  */
 export function SwarmImage({
@@ -73,10 +81,20 @@ export function SwarmImage({
   const imgRef = useRef<HTMLImageElement>(null)
   const [done, setDone] = useState(false)
 
+  const cutout = 'perchX' in asset
+
   // Cover the image before the first paint so it never flashes in early.
+  // A cut-out is hidden instead (a filled box would show its bounding box).
   useLayoutEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas || done) return
+    if (!canvas || done || prefersReducedMotion()) return
+    if (cutout) {
+      const img = imgRef.current
+      if (img) img.style.opacity = '0'
+      return () => {
+        if (img) img.style.opacity = ''
+      }
+    }
     const ctx = canvas.getContext('2d')
     const rect = canvas.getBoundingClientRect()
     if (!ctx || !rect.width) return
@@ -86,7 +104,7 @@ export function SwarmImage({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.fillStyle = palette().CREAM_DEEP
     ctx.fillRect(0, 0, rect.width, rect.height)
-  }, [done])
+  }, [done, cutout])
 
   useEffect(() => {
     if (!inView || done || prefersReducedMotion()) return
@@ -98,7 +116,7 @@ export function SwarmImage({
     let raf = 0
     let cancelled = false
 
-    const run = () => {
+    const run = async () => {
       if (cancelled) return
       const { CREAM, CREAM_DEEP, INK } = palette()
       const W = canvas.clientWidth
@@ -107,6 +125,25 @@ export function SwarmImage({
       canvas.width = Math.round(W * dpr)
       canvas.height = Math.round(H * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      // The canvas fades out with the picture if the picture has a mask.
+      const mask = getComputedStyle(img).maskImage
+      if (mask && mask !== 'none') {
+        canvas.style.maskImage = mask
+        canvas.style.webkitMaskImage = mask
+      }
+
+      const layers = await buildLayers(img, W, H, { fill: CREAM_DEEP, line: INK, film: INK, glow: CREAM })
+      if (cancelled) return
+      img.style.opacity = ''
+      const k = layers?.scale ?? 1
+      /** Copies one rectangle of a layer onto the canvas (or a flat fill if the layers failed). */
+      const paint = (layer: CanvasImageSource | undefined, x: number, y: number, w: number, h: number, flat: string) => {
+        if (layer) ctx.drawImage(layer, x * k, y * k, w * k, h * k, x, y, w, h)
+        else {
+          ctx.fillStyle = flat
+          ctx.fillRect(x, y, w, h)
+        }
+      }
 
       // Grid of tiles, about 56px each.
       const cols = Math.max(5, Math.min(14, Math.round(W / 56)))
@@ -152,7 +189,7 @@ export function SwarmImage({
           fromY: y,
           toX: x,
           toY: y,
-          start: now + i * 40,
+          start: now + TRACE + i * 40,
           travel,
           tile: null,
           leaving: false,
@@ -221,36 +258,73 @@ export function SwarmImage({
         ctx.restore()
       }
 
+      /** Keeps everything drawn so far inside a cut-out's silhouette. */
+      const masked = (shape: CanvasImageSource) => {
+        ctx.globalCompositeOperation = 'destination-in'
+        ctx.drawImage(shape, 0, 0, W, H)
+        ctx.globalCompositeOperation = 'source-over'
+      }
+
       const frame = () => {
         if (cancelled) return
         // One clock for everything (rAF timestamps can lag performance.now).
         const t = performance.now()
         ctx.clearRect(0, 0, W, H)
 
+        const since = t - now
+
+        // 1. The trace: a scan line sweeps down, leaving the structure behind it.
+        if (since < TRACE) {
+          const scanY = H * easeOut(since / TRACE)
+          paint(layers?.plain, 0, 0, W, H, CREAM_DEEP)
+          paint(layers?.blueprint, 0, 0, W, scanY, CREAM_DEEP)
+          ctx.globalAlpha = 0.55
+          ctx.fillStyle = INK
+          ctx.fillRect(0, scanY - 0.75, W, 1.5)
+          ctx.globalAlpha = 1
+          if (layers?.cutout) masked(layers.plain)
+          raf = requestAnimationFrame(frame)
+          return
+        }
+
+        // 2. The build: blueprint tiles, flashing to X-ray when a cursor hits.
         let covered = 0
         for (const tile of tiles) {
-          const a = tile.hitAt === Infinity ? 1 : 1 - Math.min(1, (t - tile.hitAt) / FADE)
-          if (a <= 0) continue
-          covered++
-          ctx.globalAlpha = a
-          ctx.fillStyle = CREAM_DEEP
-          ctx.fillRect(tile.x - 0.5, tile.y - 0.5, tile.w + 1, tile.h + 1)
-          ctx.globalAlpha = a * 0.09
-          ctx.strokeStyle = INK
-          ctx.lineWidth = 1
-          ctx.strokeRect(tile.x + 0.5, tile.y + 0.5, tile.w - 1, tile.h - 1)
-          ctx.globalAlpha = a
-          // A click ring right after a tile is hit.
-          if (tile.hitAt !== Infinity) {
-            const p = Math.min(1, (t - tile.hitAt) / FADE)
-            ctx.globalAlpha = 1 - p
+          const x = tile.x - 0.5
+          const y = tile.y - 0.5
+          const w = tile.w + 1
+          const h = tile.h + 1
+          if (tile.hitAt === Infinity) {
+            covered++
+            paint(layers?.blueprint, x, y, w, h, CREAM_DEEP)
+            ctx.globalAlpha = 0.08
             ctx.strokeStyle = INK
+            ctx.lineWidth = 1
+            ctx.strokeRect(tile.x + 0.5, tile.y + 0.5, tile.w - 1, tile.h - 1)
+            ctx.globalAlpha = 1
+            continue
+          }
+          const dt = t - tile.hitAt
+          if (dt >= XRAY + FADE) continue
+          covered++
+          ctx.globalAlpha = dt < XRAY ? 1 : 1 - (dt - XRAY) / FADE
+          paint(layers?.xray, x, y, w, h, INK)
+          if (dt < XRAY) {
+            // A scan line runs down the tile while it is X-rayed.
+            const sy = tile.y + tile.h * (dt / XRAY)
+            ctx.globalAlpha = 0.85
+            ctx.fillStyle = CREAM
+            ctx.fillRect(tile.x, sy - 0.5, tile.w, 1)
+            // The click ring where the cursor landed.
+            ctx.globalAlpha = 1 - dt / XRAY
+            ctx.strokeStyle = CREAM
             ctx.beginPath()
-            ctx.arc(tile.cx, tile.cy, 4 + p * 14, 0, Math.PI * 2)
+            ctx.arc(tile.cx, tile.cy, 4 + (dt / XRAY) * 14, 0, Math.PI * 2)
             ctx.stroke()
           }
+          ctx.globalAlpha = 1
         }
-        ctx.globalAlpha = 1
+        if (layers?.cutout) masked(layers.plain)
 
         let active = 0
         for (const c of cursors) {
