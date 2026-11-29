@@ -1,6 +1,7 @@
 import { useRef } from 'react'
+import { images } from '../data/images'
+import { fallbackSrc, srcSet } from '../lib/img'
 import { useWindSway } from '../lib/wind'
-import { SwarmImage } from './SwarmImage'
 
 /**
  * Niel's photo as a print pinned to a board: white border, a slight tilt and
@@ -18,15 +19,20 @@ export function PinnedPhoto({ className = '' }: { className?: string }) {
         {/* Its shadow on the board, behind it. */}
         <div className="pinned-shadow" aria-hidden="true" />
         <div className="pinned-print">
-          <SwarmImage
-            image="niel-photo"
-            alt="Niel Adrian Garig, smiling, in a dark sweater"
-            sizes="(min-width: 640px) 13rem, 12rem"
-            priority
-            duration={1800}
-            className="pinned-picture"
-            imgClassName="object-[50%_35%]"
-          />
+          {/* Shown straight away: no rebuild effect on the portrait. */}
+          <picture>
+            <source type="image/avif" srcSet={srcSet('niel-photo', 'avif')} sizes="(min-width: 640px) 13rem, 12rem" />
+            <source type="image/webp" srcSet={srcSet('niel-photo', 'webp')} sizes="(min-width: 640px) 13rem, 12rem" />
+            <img
+              src={fallbackSrc('niel-photo')}
+              alt="Niel Adrian Garig, smiling, in a dark sweater"
+              width={images['niel-photo'].width}
+              height={images['niel-photo'].height}
+              fetchPriority="high"
+              decoding="async"
+              className="pinned-picture block w-full object-cover object-[50%_35%]"
+            />
+          </picture>
         </div>
         {/* The pushpin, with its shadow falling on the paper. */}
         <span className="pinned-pin" data-say="That's Niel. He built everything here." data-perch="center">
