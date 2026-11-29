@@ -1,28 +1,30 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import type { Section } from './router'
+import { realtime } from './supabase'
 
 /*
- * Live presence: who else has the portfolio open right now, and which
- * section they are on. Runs on Supabase Realtime Presence; nothing is stored
- * and nobody is identified. Each open tab is a random id that disappears
- * when the tab closes or goes to the background.
- *
- * The publishable key is meant to ship in client code. This project holds no
- * tables or data, only this presence channel.
+ * Live presence: who else has the portfolio open right now, which section
+ * they are on, and whether they are writing a note on the pinboard. Runs on
+ * Supabase Realtime Presence; nothing is stored. Each open tab is a random id
+ * that disappears when the tab closes or goes to the background.
  */
-const SUPABASE_URL = 'https://anwkbnpsutetbkpcbffl.supabase.co'
-const SUPABASE_KEY = 'sb_publishable_aLGZ8b77TLrgcFyBse-SZw_mxZTqIDj'
 const CHANNEL = 'portfolio:presence'
 
-export type Visitor = { id: string; section: Section; self: boolean }
+export type Visitor = {
+  id: string
+  section: Section
+  self: boolean
+  /** The name of someone writing a pinboard note right now. */
+  typing?: string
+}
 
-type Meta = { section: Section }
+type Meta = { section: Section; typing?: string }
 
 let visitors: Visitor[] | null = null
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
 
-let section: Section = 'home'
+let meta: Meta = { section: 'home' }
 let started = false
 let track: ((meta: Meta) => void) | null = null
 
@@ -32,38 +34,34 @@ const me =
     : Math.random().toString(36).slice(2)
 
 async function connect() {
-  const { RealtimeClient } = await import('@supabase/realtime-js')
-  const client = new RealtimeClient(`${SUPABASE_URL.replace('https', 'wss')}/realtime/v1`, {
-    params: { apikey: SUPABASE_KEY, eventsPerSecond: 5 },
-  })
+  const client = await realtime()
   const channel = client.channel(CHANNEL, { config: { presence: { key: me, enabled: true } } })
 
   channel.on('presence', { event: 'sync' }, () => {
     const state = channel.presenceState<Meta>()
-    visitors = Object.entries(state).map(([id, metas]) => ({
-      id,
-      section: metas[metas.length - 1]?.section ?? 'home',
-      self: id === me,
-    }))
+    visitors = Object.entries(state).map(([id, metas]) => {
+      const m = metas[metas.length - 1]
+      return { id, section: m?.section ?? 'home', typing: m?.typing, self: id === me }
+    })
     emit()
   })
 
   let joined = false
-  track = (meta) => {
-    if (joined && !document.hidden) void channel.track(meta)
+  track = (next) => {
+    if (joined && !document.hidden) void channel.track(next)
   }
 
   channel.subscribe((status) => {
     if (status !== 'SUBSCRIBED') return
     joined = true
-    track?.({ section })
+    track?.(meta)
   })
 
   // Only count people who are actually looking: a tab in the background leaves.
   document.addEventListener('visibilitychange', () => {
     if (!joined) return
     if (document.hidden) void channel.untrack()
-    else void channel.track({ section })
+    else void channel.track(meta)
   })
 }
 
@@ -76,13 +74,23 @@ function start() {
   else setTimeout(go, 1500)
 }
 
+function update(next: Partial<Meta>) {
+  meta = { ...meta, ...next }
+  track?.(meta)
+}
+
 /** Tells everyone else which section this visitor is on. Call once, high up. */
 export function usePresenceReporter(current: Section) {
   useEffect(() => {
     start()
-    section = current
-    track?.({ section: current })
+    update({ section: current, typing: current === 'board' ? meta.typing : undefined })
   }, [current])
+}
+
+/** Shows others that this visitor is writing a note (pass null when done). */
+export function setTyping(name: string | null) {
+  if ((meta.typing ?? null) === name) return
+  update({ typing: name ?? undefined })
 }
 
 function subscribe(listener: () => void) {

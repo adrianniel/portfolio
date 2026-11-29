@@ -13,6 +13,7 @@ export type Route =
   | { name: 'project'; slug: string }
   | { name: 'certificates' }
   | { name: 'contact' }
+  | { name: 'board' }
 
 export type RouteName = Route['name']
 
@@ -26,6 +27,7 @@ function parse(hash: string): Route | null {
     case 'about':
     case 'certificates':
     case 'contact':
+    case 'board':
       return { name: first }
     case 'work':
       return second ? { name: 'project', slug: second } : { name: 'work' }
