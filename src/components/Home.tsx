@@ -8,7 +8,7 @@ export function Home() {
 
   return (
     <article aria-labelledby="home-title">
-      <div className="grid gap-10 sm:grid-cols-[1fr_13rem] sm:items-end sm:gap-12">
+      <div className="grid gap-10 sm:grid-cols-[1fr_13rem] sm:items-start sm:gap-12">
         <div>
           <p className="label mb-6">00 — Full-stack developer · Bohol, PH</p>
           <h1
@@ -33,7 +33,7 @@ export function Home() {
           </Reveal>
         </div>
 
-        <PinnedPhoto className="mx-auto w-52 sm:w-full" />
+        <PinnedPhoto className="mx-auto w-52 sm:mt-8 sm:w-full xl:-translate-x-14" />
       </div>
 
       <dl
