@@ -1,40 +1,120 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { certificates } from '../data/content'
 import type { Certificate } from '../data/content'
 import { images } from '../data/images'
 import { fallbackSrc, srcSet } from '../lib/img'
-import { View } from './View'
+import { prefersReducedMotion } from '../lib/useInView'
 import { to } from '../lib/router'
 import { SwarmImage } from './SwarmImage'
+import { View } from './View'
+
+// macOS-like: a quick, soft zoom out of the icon, and a slightly faster return.
+const OPEN = { duration: 560, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1)' }
+const CLOSE = { duration: 420, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }
+
+/**
+ * The transform that puts the panel's picture exactly over the thumbnail.
+ * Origin top-left; one uniform scale so the certificate never squashes.
+ */
+function fromThumb(panel: HTMLElement, img: HTMLElement, thumb: HTMLElement) {
+  const p = panel.getBoundingClientRect()
+  const i = img.getBoundingClientRect()
+  const t = thumb.getBoundingClientRect()
+  const s = t.width / i.width
+  const x = t.left - p.left - (i.left - p.left) * s
+  const y = t.top - p.top - (i.top - p.top) * s
+  return `translate(${x}px, ${y}px) scale(${s})`
+}
 
 export function Certificates() {
   const dialog = useRef<HTMLDialogElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const picture = useRef<HTMLImageElement>(null)
+  const meta = useRef<HTMLDivElement>(null)
+  const thumb = useRef<HTMLElement | null>(null)
+  const closing = useRef(false)
   const [open, setOpen] = useState<Certificate | null>(null)
 
-  const show = (cert: Certificate) => {
+  const show = (cert: Certificate, from: HTMLElement) => {
+    thumb.current = from
     setOpen(cert)
-    dialog.current?.showModal()
   }
-  const close = () => dialog.current?.close()
+
+  // Opens once the certificate is rendered: zoom up out of its thumbnail.
+  useLayoutEffect(() => {
+    const d = dialog.current
+    if (!open || !d || d.open) return
+    d.classList.remove('is-closing')
+    d.showModal()
+    const t = thumb.current
+    if (!t || !panel.current || !picture.current || prefersReducedMotion()) return
+    const start = fromThumb(panel.current, picture.current, t)
+    t.style.visibility = 'hidden' // lifted out of the grid while it is open
+    panel.current.animate(
+      [
+        { transform: start, opacity: 0.7, borderRadius: '6px' },
+        { transform: 'none', opacity: 1, borderRadius: '2px' },
+      ],
+      OPEN,
+    )
+    meta.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 280, fill: 'backwards' })
+  }, [open])
+
+  const close = () => {
+    const d = dialog.current
+    if (!d?.open || closing.current) return
+    const t = thumb.current
+    const done = () => {
+      closing.current = false
+      d.close()
+      d.classList.remove('is-closing')
+      if (t) t.style.visibility = ''
+      t?.closest('button')?.focus({ preventScroll: true })
+    }
+    if (!t || !panel.current || !picture.current || prefersReducedMotion()) return done()
+    closing.current = true
+    t.style.visibility = 'hidden'
+    d.classList.add('is-closing')
+    meta.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' })
+    const anim = panel.current.animate(
+      [
+        { transform: 'none', opacity: 1 },
+        { transform: fromThumb(panel.current, picture.current, t), opacity: 0.85 },
+      ],
+      { ...CLOSE, fill: 'forwards' },
+    )
+    anim.onfinish = () => {
+      done()
+      anim.cancel()
+    }
+  }
 
   return (
-    <View number="03" kicker="Certificates" title="Receipts, in case you need them." say="Proof he did the homework." next={{ label: 'Contact', href: to({ name: 'contact' }) }}>
+    <View
+      number="03"
+      kicker="Certificates"
+      title="Receipts, in case you need them."
+      say="Proof he did the homework."
+      next={{ label: 'Contact', href: to({ name: 'contact' }) }}
+    >
       <ul className="grid gap-x-8 gap-y-14 sm:grid-cols-2">
         {certificates.map((cert) => (
           <li key={cert.verify}>
             <button
               type="button"
-              onClick={() => show(cert)}
+              onClick={(e) => show(cert, e.currentTarget.querySelector<HTMLElement>('[data-cert-thumb]') ?? e.currentTarget)}
               className="group block w-full text-left"
               aria-label={`View certificate: ${cert.title}, ${cert.issuer}`}
             >
-              <SwarmImage
-                image={cert.image}
-                alt=""
-                sizes="(min-width: 640px) 23rem, calc(100vw - 2.5rem)"
-                duration={1500}
-                className="rounded-[3px] ring-1 ring-ink/15 transition-shadow duration-500 group-hover:ring-ink/40"
-              />
+              <div data-cert-thumb>
+                <SwarmImage
+                  image={cert.image}
+                  alt=""
+                  sizes="(min-width: 640px) 23rem, calc(100vw - 2.5rem)"
+                  duration={1500}
+                  className="rounded-[3px] ring-1 ring-ink/15 transition-[box-shadow,translate] duration-500 ease-out-expo group-hover:-translate-y-0.5 group-hover:ring-ink/40"
+                />
+              </div>
               <span className="label mt-4 flex justify-between">
                 <span>{cert.issuer}</span>
                 <span>{cert.date}</span>
@@ -55,16 +135,25 @@ export function Certificates() {
       <dialog
         ref={dialog}
         onClose={() => setOpen(null)}
+        onCancel={(e) => {
+          // Esc: close with the same zoom back into the thumbnail.
+          e.preventDefault()
+          close()
+        }}
         onClick={(e) => e.target === e.currentTarget && close()}
         aria-label={open ? `${open.title} certificate` : 'Certificate'}
-        className="m-auto w-[min(64rem,calc(100vw-2rem))] max-w-none bg-transparent p-0 backdrop:bg-ink/80 backdrop:backdrop-blur-sm"
+        className="cert-dialog m-auto w-[min(64rem,calc(100vw-2rem))] max-w-none overflow-visible bg-transparent p-0"
       >
         {open && (
-          <div className="bg-cream p-3 sm:p-4">
+          <div
+            ref={panel}
+            className="origin-top-left rounded-[2px] bg-cream p-3 shadow-[0_40px_90px_-30px_rgb(0_0_0/0.6)] will-change-transform sm:p-4"
+          >
             <picture>
               <source type="image/avif" srcSet={srcSet(open.image, 'avif')} sizes="64rem" />
               <source type="image/webp" srcSet={srcSet(open.image, 'webp')} sizes="64rem" />
               <img
+                ref={picture}
                 src={fallbackSrc(open.image)}
                 alt={`${open.title} certificate from ${open.issuer}, issued ${open.date}, awarded to Niel Adrian Garig`}
                 width={images[open.image].width}
@@ -72,7 +161,7 @@ export function Certificates() {
                 className="block h-auto max-h-[78vh] w-full object-contain"
               />
             </picture>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 px-1">
+            <div ref={meta} className="mt-3 flex flex-wrap items-center justify-between gap-3 px-1">
               <p className="label">
                 {open.issuer} · {open.date}
               </p>
