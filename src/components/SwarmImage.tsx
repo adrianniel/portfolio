@@ -145,7 +145,8 @@ export function SwarmImage({
       const { CREAM, CREAM_DEEP, INK } = palette()
       const W = canvas.clientWidth
       const H = canvas.clientHeight
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      // The build is soft and brief, so 1.5x is plenty (and much cheaper on phones).
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
       canvas.width = Math.round(W * dpr)
       canvas.height = Math.round(H * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -317,10 +318,20 @@ export function SwarmImage({
         ctx.globalCompositeOperation = 'source-over'
         ctx.clearRect(0, 0, W, H)
 
-        ctx.drawImage(plain, 0, 0, W, H)
-        spread(sketch, at(STAGES.sketch, t))
-        spread(xray, at(STAGES.xray, t))
-        spread(tones, at(STAGES.tones, t))
+        // Start from the latest finished pass: anything under it is covered.
+        const passes: [HTMLCanvasElement, number][] = [
+          [plain, 1],
+          [sketch, at(STAGES.sketch, t)],
+          [xray, at(STAGES.xray, t)],
+          [tones, at(STAGES.tones, t)],
+        ]
+        let from = 0
+        for (let i = passes.length - 1; i >= 0; i--)
+          if (passes[i][1] >= 1) {
+            from = i
+            break
+          }
+        for (let i = from; i < passes.length; i++) spread(passes[i][0], passes[i][1])
         // Detail: rub the canvas away where the front has passed, so the
         // real photo shows through.
         const pd = at(STAGES.detail, t)
