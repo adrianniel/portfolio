@@ -1,4 +1,5 @@
 import type { Section } from './router'
+import { gust } from './wind'
 
 /*
  * Pako's brain. She perches on things marked with data-say (the line she
@@ -10,7 +11,9 @@ import type { Section } from './router'
  * She flies like a hummingbird: a quick, smooth dart, a short hover in front
  * of the perch with a little bob, then a soft settle. Perched, she breathes, blinks, looks
  * around, preens, flicks her tail and now and then buzzes round to face the
- * other way. On a page switch she first hops onto the sidebar, so she is
+ * other way. Whenever Niel's pinned photo is on screen she likes to fly over
+ * it on her way somewhere, and the photo swings in the wind she makes.
+ * On a page switch she first hops onto the sidebar, so she is
  * never swept away with the old view.
  *
  * She keeps close to the reader: while the mouse is moving she only perches
@@ -781,9 +784,22 @@ export class GuideController {
     this.bird.classList.remove('is-landing')
     this.bird.classList.add('is-flying')
 
+    // Something hanging on the board (the pinned photo) to fly over on the way.
+    const board = document.querySelector<HTMLElement>('#view [data-flyby]')
+    const boardRect = board && isShown(board) ? board.getBoundingClientRect() : null
+    const onBoard = boardRect !== null && spot instanceof HTMLElement && board!.contains(spot)
+    let via: Point | null = null
+    if (boardRect && !onBoard && this.visible({ x: boardRect.left + boardRect.width / 2, y: boardRect.top + 20 })) {
+      const v = { x: boardRect.left + boardRect.width * 0.5, y: boardRect.top + boardRect.height * 0.42 }
+      const detour = Math.hypot(v.x - from.x, v.y - from.y) + Math.hypot(first.x - v.x, first.y - v.y)
+      // A deliberate pass over the photo, unless it is way out of her way.
+      if (detour < dist * 2.4 + 260) via = v
+    }
+    const pathLength = via ? Math.hypot(via.x - from.x, via.y - from.y) + Math.hypot(first.x - via.x, first.y - via.y) : dist
+
     const T_LIFT = 110
     // Slow enough that she never jumps more than ~30px in one frame.
-    const T_DART = clamp(dist * 1.05, 400, 1150)
+    const T_DART = clamp(pathLength * 1.05, 400, 1350)
     const T_HOVER = 260 + Math.random() * 180
     const T_SETTLE = 220
     const wobble = (Math.random() - 0.5) * 40
@@ -792,6 +808,8 @@ export class GuideController {
     const hoverOf = (to: Point) => ({ x: to.x - face * 12, y: to.y - 18 })
     const lifted = { x: from.x, y: from.y - 8 }
     const start = performance.now()
+    let prev = { ...from }
+    let overBoard = false
 
     const step = () => {
       const t = performance.now() - start
@@ -809,11 +827,37 @@ export class GuideController {
         this.place({ x: from.x, y: from.y - 8 * easeOut(t / T_LIFT) })
       } else if (t < T_LIFT + T_DART) {
         const e = easeInOut((t - T_LIFT) / T_DART)
-        // A shallow arc, not a lob: hummingbirds fly fairly straight.
-        const arc = Math.sin(Math.PI * e) * (Math.min(36, dist * 0.07) + wobble * 0.3)
+        let p: Point
+        if (via) {
+          // A curve that passes right over the photo halfway.
+          const c = { x: 2 * via.x - (lifted.x + hover.x) / 2, y: 2 * via.y - (lifted.y + hover.y) / 2 }
+          const u = 1 - e
+          p = {
+            x: u * u * lifted.x + 2 * u * e * c.x + e * e * hover.x,
+            y: u * u * lifted.y + 2 * u * e * c.y + e * e * hover.y,
+          }
+          // On a curve she turns to face where she is going.
+          if (Math.abs(p.x - prev.x) > 0.6) this.setFace(p.x > prev.x ? 1 : -1)
+        } else {
+          // A shallow arc, not a lob: hummingbirds fly fairly straight.
+          const arc = Math.sin(Math.PI * e) * (Math.min(36, dist * 0.07) + wobble * 0.3)
+          p = { x: lifted.x + (hover.x - lifted.x) * e, y: lifted.y + (hover.y - lifted.y) * e - arc }
+        }
         this.setTilt(e < 0.85 ? 22 : -4)
-        this.place({ x: lifted.x + (hover.x - lifted.x) * e, y: lifted.y + (hover.y - lifted.y) * e - arc })
+        this.place(p)
+
+        // Passing over the photo: the wind of her wings makes it swing.
+        if (boardRect && board) {
+          const inside = p.x > boardRect.left && p.x < boardRect.right && p.y > boardRect.top - 20 && p.y < boardRect.bottom
+          if (inside && !overBoard) {
+            const speed = Math.hypot(p.x - prev.x, p.y - prev.y)
+            gust(board, { dir: p.x >= prev.x ? 1 : -1, strength: clamp(speed / 22, 0.25, 1) })
+          }
+          overBoard = inside
+        }
+        prev = p
       } else if (t < T_LIFT + T_DART + T_HOVER) {
+        if (via) this.setFace(face)
         // The bob fades in, so arriving at the hover point never jumps.
         const h = t - T_LIFT - T_DART
         const amp = Math.min(1, h / 160)
@@ -837,6 +881,9 @@ export class GuideController {
 
   private land(line: string, then: number) {
     this.landedAt = performance.now()
+    // Landing on the pinned photo (its pin) nudges it a little.
+    const board = this.spot instanceof HTMLElement ? this.spot.closest<HTMLElement>('[data-flyby]') : null
+    if (board) gust(board, { dir: this.face, strength: 0.15 })
     this.bird.classList.remove('is-flying', 'is-landing')
     this.setTilt(0)
     void this.bird.offsetWidth

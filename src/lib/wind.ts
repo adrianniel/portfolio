@@ -23,7 +23,7 @@ export function gust(el: Element, detail: Gust) {
 }
 
 const STIFFNESS = 58 // spring pulling it back to rest
-const DAMPING = 4.2 // air and friction slowing it down
+const DAMPING = 3.1 // air and friction slowing it down
 const MAX_DEG = 9
 
 /**
