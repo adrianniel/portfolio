@@ -12,8 +12,8 @@ import { Reveal } from './Reveal'
 /*
  * The Pinboard: an endless board with Niel's photo pinned in the middle and
  * visitors' sticky notes all around it. Drag the board to look around,
- * Ctrl/⌘ + scroll or pinch to zoom. Notes you posted (or every note, in admin
- * mode) can be dragged to a new spot or taken down; nobody can edit a note.
+ * Ctrl/⌘ + scroll or pinch to zoom. Notes you posted can be dragged to a new
+ * spot or taken down; nobody can edit a note.
  */
 
 type View = { x: number; y: number; z: number }
@@ -34,8 +34,8 @@ function StickyNote({
   view: View
   fresh: boolean
 }) {
-  const { admin, mine } = useBoard()
-  const movable = admin || mine.has(note.id)
+  const { any, mine } = useBoard()
+  const movable = any || mine.has(note.id)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
   const drag = useRef<{ id: number; sx: number; sy: number; nx: number; ny: number; moved: boolean } | null>(null)
@@ -125,7 +125,7 @@ function StickyNote({
 }
 
 export function Board() {
-  const { notes, status, admin } = useBoard()
+  const { notes, status } = useBoard()
   const visitors = useVisitors()
   const frameRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<View>({ x: 0, y: 0, z: 1 })
@@ -281,7 +281,7 @@ export function Board() {
         />
       </div>
 
-      <BoardStatus people={onBoard} typing={typing} notes={notes.length} admin={admin} status={status} />
+      <BoardStatus people={onBoard} typing={typing} notes={notes.length} status={status} />
 
       <div
         ref={frameRef}

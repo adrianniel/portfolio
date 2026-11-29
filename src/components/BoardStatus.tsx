@@ -1,17 +1,13 @@
-import { leaveAdmin } from '../lib/board'
-
-/** "3 on the board · Maria is typing… · 24 notes", plus the admin badge. */
+/** "3 on the board · 24 notes · Maria is writing a note…" */
 export function BoardStatus({
   people,
   typing,
   notes,
-  admin,
   status,
 }: {
   people: number
   typing: string[]
   notes: number
-  admin: boolean
   status: string
 }) {
   const typingText =
@@ -39,14 +35,6 @@ export function BoardStatus({
           <span aria-hidden="true">·</span>
           <span className="text-ink">{typingText}</span>
         </>
-      )}
-      {admin && (
-        <span className="ml-auto flex items-center gap-2 rounded-full border border-ink px-2.5 py-1 text-ink">
-          Admin mode
-          <button type="button" onClick={leaveAdmin} className="underline underline-offset-2" aria-label="Leave admin mode">
-            exit
-          </button>
-        </span>
       )}
     </div>
   )

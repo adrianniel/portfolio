@@ -8,8 +8,8 @@ import { realtime, rest, rpc } from './supabase'
  *    it move; the final spot is saved when they let go.
  *  - Posting returns a token that proves "this note is mine"; it is kept in
  *    this browser only (localStorage), never shown, never sent to others.
- *  - Admin mode keeps the admin code in this tab's memory (and sessionStorage,
- *    so a reload keeps it); the database checks it on every admin action.
+ *  - A name check runs when a visitor submits their name; the database
+ *    decides what it means, and the result stays in this tab only.
  */
 
 export type NoteColor = 'paper' | 'butter' | 'kraft' | 'ink'
@@ -31,21 +31,22 @@ type State = {
   status: 'idle' | 'loading' | 'ready' | 'error'
   /** Ids of notes this browser posted (it holds their tokens). */
   mine: Set<string>
-  admin: boolean
+  /** May change any note (set quietly by the name check). */
+  any: boolean
 }
 
 const TOKENS_KEY = 'pinboard-tokens'
-const ADMIN_KEY = 'pinboard-admin'
+const KEY_KEY = 'pb-k'
 const COLUMNS = 'id,name,message,x,y,color,tilt,created_at'
 
-let state: State = { notes: [], status: 'idle', mine: new Set(), admin: false }
+let state: State = { notes: [], status: 'idle', mine: new Set(), any: false }
 const listeners = new Set<() => void>()
 const set = (next: Partial<State>) => {
   state = { ...state, ...next }
   listeners.forEach((l) => l())
 }
 
-// --- tokens and admin code, kept in this browser -------------------------------------
+// --- tokens and the name check, kept in this browser --------------------------------
 
 function readTokens(): Record<string, string> {
   try {
@@ -63,12 +64,12 @@ function saveTokens() {
   }
 }
 
-let adminCode: string | null = null
+let key: string | null = null
 if (typeof window !== 'undefined') {
   try {
-    adminCode = sessionStorage.getItem(ADMIN_KEY)
+    key = sessionStorage.getItem(KEY_KEY)
   } catch {
-    adminCode = null
+    key = null
   }
 }
 
@@ -97,7 +98,7 @@ async function start() {
   started = true
   set({
     status: 'loading',
-    admin: adminCode !== null,
+    any: key !== null,
     mine: new Set(Object.keys(tokens)),
   })
   try {
@@ -134,29 +135,24 @@ async function start() {
 
 // --- actions -------------------------------------------------------------------------
 
-/** Checks a code typed into the name field; true switches on admin mode. */
-export async function tryAdmin(code: string): Promise<boolean> {
-  const ok = await rpc<boolean>('board_admin_check', { p_code: code })
-  if (ok) {
-    adminCode = code
-    try {
-      sessionStorage.setItem(ADMIN_KEY, code)
-    } catch {
-      /* memory only */
-    }
-    set({ admin: true })
-  }
-  return ok
-}
-
-export function leaveAdmin() {
-  adminCode = null
+/**
+ * Runs when a visitor submits their name. Returns true when the name was
+ * consumed by the check (it toggles extra permissions for this tab, quietly)
+ * and should not be used as a name.
+ */
+export async function checkName(name: string): Promise<boolean> {
+  const hit = await rpc<boolean>('board_hello', { p_name: name })
+  if (!hit) return false
+  const on = key === null
+  key = on ? name : null
   try {
-    sessionStorage.removeItem(ADMIN_KEY)
+    if (on) sessionStorage.setItem(KEY_KEY, name)
+    else sessionStorage.removeItem(KEY_KEY)
   } catch {
-    /* nothing stored */
+    /* memory only */
   }
-  set({ admin: false })
+  set({ any: on })
+  return true
 }
 
 export async function postNote(input: Omit<Note, 'id' | 'created_at'>): Promise<Note> {
@@ -176,7 +172,7 @@ export async function postNote(input: Omit<Note, 'id' | 'created_at'>): Promise<
   return note
 }
 
-export const canChange = (id: string) => state.admin || state.mine.has(id)
+export const canChange = (id: string) => state.any || state.mine.has(id)
 
 /** While dragging: show everyone where the note is (not saved yet). */
 export function nudgeNote(id: string, x: number, y: number) {
@@ -189,7 +185,7 @@ export function nudgeNote(id: string, x: number, y: number) {
 /** On drop: save the new spot. */
 export async function moveNote(id: string, x: number, y: number, from: { x: number; y: number }) {
   try {
-    await rpc('board_move', { p_id: id, p_x: x, p_y: y, p_token: tokens[id] ?? null, p_admin_code: adminCode })
+    await rpc('board_shift', { p_id: id, p_x: x, p_y: y, p_token: tokens[id] ?? null, p_key: key })
   } catch (e) {
     // Put it back where it was.
     const note = state.notes.find((n) => n.id === id)
@@ -200,7 +196,7 @@ export async function moveNote(id: string, x: number, y: number, from: { x: numb
 }
 
 export async function deleteNote(id: string) {
-  await rpc('board_delete', { p_id: id, p_token: tokens[id] ?? null, p_admin_code: adminCode })
+  await rpc('board_unpin', { p_id: id, p_token: tokens[id] ?? null, p_key: key })
   delete tokens[id]
   saveTokens()
   remove(id)
@@ -214,7 +210,7 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener)
 }
 
-const SERVER: State = { notes: [], status: 'idle', mine: new Set(), admin: false }
+const SERVER: State = { notes: [], status: 'idle', mine: new Set(), any: false }
 
 /** The board's state; connects on first use. */
 export function useBoard(): State {

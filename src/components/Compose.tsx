@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { NOTE_COLORS, postNote, tryAdmin, useBoard } from '../lib/board'
+import { NOTE_COLORS, checkName, postNote } from '../lib/board'
 import type { Note, NoteColor } from '../lib/board'
 import { setTyping } from '../lib/presence'
 
 /*
- * Writing a note: 1) your name (required; it is also where the admin code
- * goes), 2) the message and a paper colour, 3) a click on the board to pin it.
+ * Writing a note: 1) your name (required), 2) the message and a paper
+ * colour, 3) a click on the board to pin it.
  */
 
 export type Placing = {
@@ -40,14 +40,12 @@ export function Compose({
   onPlace: (p: Placing | null) => void
   onPosted: (note: Note) => void
 }) {
-  const { admin } = useBoard()
   const [step, setStep] = useState<'closed' | 'name' | 'write'>('closed')
   const [name, setName] = useState('')
   const [message, setMessage] = useState('')
   const [color, setColor] = useState<NoteColor>('paper')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const panel = useRef<HTMLDivElement>(null)
   const ids = { name: useId(), message: useId() }
 
@@ -59,7 +57,6 @@ export function Compose({
 
   const open = () => {
     setError('')
-    setNotice('')
     setName((n) => n || storedName())
     setStep('name')
   }
@@ -78,11 +75,10 @@ export function Compose({
     setBusy(true)
     setError('')
     try {
-      // The admin code goes in this same box; the server checks it.
-      if (await tryAdmin(typed)) {
+      if (await checkName(typed)) {
+        // Consumed by the check: close as if cancelled, keep nothing.
         setName('')
-        setNotice('Admin mode is on. You can move and take down any note.')
-        setStep('name')
+        setStep('closed')
         return
       }
       try {
@@ -173,8 +169,6 @@ export function Compose({
             placeholder="So people know who wrote it"
             className="w-full border-b border-ink/30 bg-transparent py-1.5 text-base placeholder:text-ink-soft/60 focus:border-ink focus:outline-none"
           />
-          {notice && <p className="mt-3 text-sm text-ink">{notice}</p>}
-          {admin && !notice && <p className="mt-3 text-sm text-ink-soft">You are in admin mode.</p>}
           {error && <p className="mt-3 text-sm font-medium text-ink">{error}</p>}
           <div className="mt-4 flex items-center justify-between gap-3">
             <button type="button" onClick={close} className="label hover:text-ink">
