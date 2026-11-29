@@ -1,7 +1,15 @@
 import { useSyncExternalStore } from 'react'
 
-const fmt = (tz: string) =>
-  new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' })
+// Formatters are costly to create; keep one per time zone.
+const formatters = new Map<string, Intl.DateTimeFormat>()
+const fmt = (tz: string) => {
+  let f = formatters.get(tz)
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' })
+    formatters.set(tz, f)
+  }
+  return f
+}
 
 // One shared ticking clock for every <Clock>, refreshed every 20 seconds.
 let now: Date | null = null

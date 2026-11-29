@@ -228,9 +228,32 @@ export function SwarmImage({
       }
       cursors.forEach((c) => assign(c, c.start))
 
+      // Each cursor (arrow + name tag) is drawn once into a small sprite;
+      // every frame then just stamps the sprites (no text layout per frame).
+      const sprites = new Map<string, { canvas: HTMLCanvasElement; w: number; h: number }>()
+      const sprite = (label: string) => {
+        let s = sprites.get(label)
+        if (s) return s
+        const c = document.createElement('canvas')
+        const g = c.getContext('2d')!
+        g.font = '500 10px "Martian Mono Variable", ui-monospace, monospace'
+        const w = Math.ceil(g.measureText(label).width) + 26
+        const h = 36
+        c.width = w * dpr
+        c.height = h * dpr
+        g.scale(dpr, dpr)
+        g.translate(1, 1)
+        drawCursorShape(g, label)
+        s = { canvas: c, w, h }
+        sprites.set(label, s)
+        return s
+      }
       const drawCursor = (c: Cursor) => {
-        ctx.save()
-        ctx.translate(c.x, c.y)
+        const s = sprite(c.label)
+        ctx.drawImage(s.canvas, c.x - 1, c.y - 1, s.w, s.h)
+      }
+
+      const drawCursorShape = (ctx: CanvasRenderingContext2D, label: string) => {
         ctx.beginPath()
         ctx.moveTo(0, 0)
         ctx.lineTo(0, 15)
@@ -247,7 +270,7 @@ export function SwarmImage({
         ctx.fill()
         ctx.stroke()
         ctx.font = '500 10px "Martian Mono Variable", ui-monospace, monospace'
-        const text = c.label
+        const text = label
         const tw = ctx.measureText(text).width
         ctx.fillStyle = INK
         ctx.beginPath()
@@ -255,7 +278,6 @@ export function SwarmImage({
         ctx.fill()
         ctx.fillStyle = CREAM
         ctx.fillText(text, 16, 29)
-        ctx.restore()
       }
 
       /** Keeps everything drawn so far inside a cut-out's silhouette. */
