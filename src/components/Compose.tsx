@@ -67,6 +67,7 @@ export function Compose({
 
   const submitName = async (e: FormEvent) => {
     e.preventDefault()
+    if (busy) return
     const typed = name.trim()
     if (!typed) {
       setError('Please tell me your name first.')
@@ -174,8 +175,9 @@ export function Compose({
             <button type="button" onClick={close} className="label hover:text-ink">
               Cancel
             </button>
-            <button type="submit" disabled={busy} className="btn-ember">
-              {busy ? 'Checking…' : 'Next →'}
+            {/* Same label the whole time: the name step never looks like it is checking anything. */}
+            <button type="submit" aria-disabled={busy} className="btn-ember">
+              Next →
             </button>
           </div>
         </form>
