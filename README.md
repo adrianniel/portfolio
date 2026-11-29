@@ -36,10 +36,8 @@ Personal portfolio of **Niel Adrian Garig**, full-stack developer from Bohol, Ph
   update live for everyone (new notes, moves, removals), and the status line
   shows who is on the board and who is writing. No accounts: posting returns a
   token kept in the poster's browser, which lets them move or take down their
-  own notes (nobody can edit). An admin code, typed into the name field,
-  unlocks moderation; only its bcrypt hash lives in the database. All writes go
-  through `board_*` functions with validation and rate limits
-  (`supabase/migrations/`).
+  own notes (nobody can edit). All writes go through database functions
+  with validation and rate limits.
 - **Text comes into focus** word by word as it scrolls into view.
 - **Images are built by a swarm of cursors** that reveal them tile by tile.
 - Everything respects `prefers-reduced-motion`.

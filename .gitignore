@@ -54,3 +54,6 @@ assets-raw/
 
 .vercel
 .env*
+
+# Database migrations (kept locally, not published)
+supabase/
