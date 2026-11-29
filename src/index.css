@@ -1016,19 +1016,34 @@
     z-index: 20;
     padding: 4.25rem 1.25rem 0.7rem;
     /*
-     * iOS-style glass: mostly see-through, a strong blur that keeps the
-     * colours behind it (saturate), a faint top highlight and a hairline.
+     * Liquid glass in the board's own colour: a light tint of the board
+     * (so the header reads as part of it), a clear blur that keeps the
+     * colours behind it, a soft sheen from the top and bright edges where
+     * the glass catches the light. --glass-light is the edge highlight.
      */
-    background: color-mix(in srgb, var(--color-cream) 52%, transparent);
-    -webkit-backdrop-filter: blur(24px) saturate(1.8);
-    backdrop-filter: blur(24px) saturate(1.8);
-    box-shadow: inset 0 -0.5px 0 color-mix(in srgb, var(--color-ink) 14%, transparent);
+    --glass-light: rgb(255 255 255 / 0.55);
+    background:
+      linear-gradient(to bottom, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.02) 70%),
+      color-mix(in srgb, var(--color-cream-deep) 34%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.7) brightness(1.04);
+    backdrop-filter: blur(18px) saturate(1.7) brightness(1.04);
+    box-shadow:
+      inset 0 1px 0 var(--glass-light),
+      inset 0 -1px 0 color-mix(in srgb, var(--glass-light) 55%, transparent),
+      0 0.5px 0 color-mix(in srgb, var(--color-ink) 12%, transparent),
+      0 10px 24px -18px rgb(0 0 0 / 0.35);
     /* Panning still works through the text; only controls take the pointer. */
     pointer-events: none;
   }
 
+  /* Night: the same glass in the dark board's colour, with dimmer highlights. */
   html.dark .board-head {
-    background: color-mix(in srgb, var(--color-cream) 58%, transparent);
+    --glass-light: rgb(255 255 255 / 0.14);
+    background:
+      linear-gradient(to bottom, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0) 70%),
+      color-mix(in srgb, var(--color-cream-deep) 40%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6) brightness(0.92);
+    backdrop-filter: blur(18px) saturate(1.6) brightness(0.92);
   }
 
   .board-head button,
