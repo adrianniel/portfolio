@@ -15,6 +15,8 @@ export function PinnedPhoto({ className = '' }: { className?: string }) {
   return (
     <figure ref={root} data-flyby className={`pinned ${className}`}>
       <div ref={swing} className="pinned-swing">
+        {/* Its shadow on the board, behind it. */}
+        <div className="pinned-shadow" aria-hidden="true" />
         <div className="pinned-print">
           <SwarmImage
             image="niel-photo"

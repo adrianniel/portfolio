@@ -658,29 +658,34 @@
   /* The print: tilted, curling a little away from the board on the left. */
   .pinned-print {
     position: relative;
+    z-index: 1;
     background: var(--paper);
     padding: 7% 7% 9%;
     transform: rotateY(-9deg) rotateZ(-4.5deg);
     transform-origin: var(--pin-x) var(--pin-y);
     border-radius: 1px;
-    box-shadow:
-      0 1px 1px rgb(0 0 0 / 0.08),
-      6px 10px 14px -4px rgb(0 0 0 / 0.22),
-      14px 22px 30px -10px rgb(0 0 0 / 0.28);
+    /* Only the paper's own edge; the cast shadow is .pinned-shadow behind it. */
+    box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08);
   }
 
-  /* The curl: a deeper shadow under the lifted bottom-right corner. */
-  .pinned-print::after {
-    content: '';
+  /*
+   * The cast shadow, on the board behind the print. The print hangs from the
+   * pin, so it stands off the board more the further it is from the pin: the
+   * shadow starts right at the pin and spreads down and to the right.
+   */
+  .pinned-shadow {
     position: absolute;
-    z-index: -1;
-    right: 4%;
-    bottom: 6%;
-    width: 55%;
-    height: 22%;
-    background: rgb(0 0 0 / 0.38);
-    filter: blur(12px);
-    transform: skew(12deg) rotate(5deg) translate(6px, 10px);
+    inset: 0;
+    z-index: 0;
+    background: rgb(0 0 0 / 0.36);
+    filter: blur(3px);
+    transform-origin: var(--pin-x) var(--pin-y);
+    transform: rotateY(-9deg) rotateZ(-4.5deg) rotate(-3deg) translate(6px, 10px) scale(1.01);
+    pointer-events: none;
+  }
+
+  html.dark .pinned-shadow {
+    background: rgb(0 0 0 / 0.6);
   }
 
   .pinned-picture {
