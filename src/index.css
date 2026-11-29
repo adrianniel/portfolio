@@ -332,6 +332,14 @@
     transform-origin: 100% 75%;
   }
 
+  /* Phones: a smaller branch, tucked further into the corner. */
+  @media (max-width: 639px) {
+    .guide-home {
+      bottom: 4px;
+      scale: 0.8;
+    }
+  }
+
   /* The branch gives a little under her weight when she lands. */
   .guide-home.is-swaying {
     animation: home-sway 0.9s ease-out;

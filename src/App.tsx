@@ -38,7 +38,7 @@ function App() {
       </a>
       <div className="mx-auto max-w-[78rem] lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
         <Sidebar route={route} />
-        <main id="main" tabIndex={-1} className="min-w-0 px-5 pt-10 pb-12 focus:outline-none sm:px-10 lg:px-16 lg:pt-20">
+        <main id="main" tabIndex={-1} className="min-w-0 px-5 pt-10 pb-24 focus:outline-none sm:px-10 sm:pb-16 lg:px-16 lg:pt-20">
           <div key={keyOf(route)} id="view" className="view-in max-w-[46rem]">
             {view}
           </div>

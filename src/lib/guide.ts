@@ -304,6 +304,7 @@ export class GuideController {
     window.addEventListener('scroll', this.onScroll, { passive: true })
     window.addEventListener('resize', this.onScroll)
     window.addEventListener('pointermove', this.onPointerMove, { passive: true })
+    window.addEventListener('pointerdown', this.onTap, { passive: true })
     this.bird.addEventListener('pointerdown', this.onDown)
     this.bird.addEventListener('pointermove', this.onHoldMove)
     this.bird.addEventListener('pointerup', this.onUp)
@@ -316,6 +317,7 @@ export class GuideController {
     window.removeEventListener('scroll', this.onScroll)
     window.removeEventListener('resize', this.onScroll)
     window.removeEventListener('pointermove', this.onPointerMove)
+    window.removeEventListener('pointerdown', this.onTap)
     cancelAnimationFrame(this.flight)
     cancelAnimationFrame(this.holdFrame)
     clearInterval(this.talkTimer)
@@ -637,6 +639,13 @@ export class GuideController {
 
   private onPointerMove = (e: PointerEvent) => {
     if (e.pointerType === 'touch') return
+    this.cursor = { x: e.clientX, y: e.clientY }
+    this.markActive()
+  }
+
+  /** On touch screens a tap is where the reader is looking. */
+  private onTap = (e: PointerEvent) => {
+    if (e.pointerType !== 'touch' || this.bird.contains(e.target as Node)) return
     this.cursor = { x: e.clientX, y: e.clientY }
     this.markActive()
   }
