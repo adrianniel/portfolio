@@ -693,17 +693,18 @@
     z-index: 2;
   }
 
+  /* A real pushpin: always dark, whatever the theme. */
   .pin-head {
-    fill: var(--color-ink);
+    fill: #16130f;
   }
 
   .pin-shine {
-    fill: var(--color-cream);
+    fill: #f2ebdc;
     opacity: 0.55;
   }
 
   .pin-needle {
-    stroke: var(--color-ink);
+    stroke: #16130f;
     stroke-width: 1.4;
     stroke-linecap: round;
     opacity: 0.6;
