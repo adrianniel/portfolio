@@ -8,7 +8,7 @@ import { NestBack, NestFront } from './Nest'
 const noop = () => () => {}
 
 /**
- * Pip, the guide hummingbird, and her nest. Purely decorative (aria-hidden):
+ * Pako, the guide hummingbird, and her nest. Purely decorative (aria-hidden):
  * every line she says repeats something already on the page. Not part of the
  * prerendered HTML. Layer order: nest back, bird, nest front, speech bubble.
  */
@@ -56,7 +56,7 @@ export function Guide({ section, routeKey }: { section: Section; routeKey: strin
         tabIndex={-1}
         onClick={() => guide.current?.poke()}
         className="guide-bird pointer-events-auto"
-        title="Pip"
+        title="Pako"
       >
         <Bird />
       </button>
