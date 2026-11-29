@@ -84,6 +84,21 @@ const FURIOUS = [
   "Do you click everything you see? Don't answer that.",
   'Fine. FINE. Click me all you want. See if I care. (I care.)',
 ]
+/* Picked up by the reader: she is not having it. */
+const GRABBED = ['HEY! Put me down!', "Don't touch me! I'm just doing my job!", 'Unhand me, human!', 'This is bird-napping!']
+const WOKEN = ['I WAS SLEEPING!', "It's the middle of the night! Put me down!"]
+const STRUGGLE = [
+  'Let go! LET GO!',
+  "I'm calling my lawyer. He's a pelican.",
+  'Do you know who I am?!',
+  'Help! Niel! NIEL!',
+  'I bite! Well… I peck.',
+  "My feathers! You're crushing my feathers!",
+  'I have a tour to run here!',
+]
+const PECKS = ['*peck!*', 'Take that!', '*peck peck*']
+const RELEASED = ['Hmph. Rude.', "Finally! I'm telling everyone about this.", 'Never do that again. …Okay, maybe once.', "I'm fine. I'm FINE."]
+
 /** Clicks closer together than this count as pestering. */
 const PESTER_WINDOW_MS = 9000
 
@@ -254,6 +269,15 @@ export class GuideController {
   private pokes = 0
   private lastPoke = -Infinity
   private introIndex = 0
+  /** The pointer holding her: a press becomes a drag after a short hold or a small move. */
+  private held: { id: number; x: number; y: number; sx: number; sy: number; dx: number; dy: number; dragging: boolean } | null = null
+  private holdTimer = 0
+  private holdFrame = 0
+  private talkTimer = 0
+  private peckTimer = 0
+  private peckAt = -Infinity
+  private returnTo: Spot | null = null
+  private peckMark: HTMLElement | null = null
   /** The mouse (never touch), and when it last moved. Null until it moves. */
   private cursor: Point | null = null
   private lastMove = 0
@@ -280,6 +304,12 @@ export class GuideController {
     window.addEventListener('scroll', this.onScroll, { passive: true })
     window.addEventListener('resize', this.onScroll)
     window.addEventListener('pointermove', this.onPointerMove, { passive: true })
+    this.bird.addEventListener('pointerdown', this.onDown)
+    this.bird.addEventListener('pointermove', this.onHoldMove)
+    this.bird.addEventListener('pointerup', this.onUp)
+    this.bird.addEventListener('pointercancel', this.onUp)
+    this.bird.addEventListener('contextmenu', (e) => e.preventDefault())
+    this.peckMark = document.querySelector<HTMLElement>('.guide-peck')
   }
 
   destroy() {
@@ -287,7 +317,9 @@ export class GuideController {
     window.removeEventListener('resize', this.onScroll)
     window.removeEventListener('pointermove', this.onPointerMove)
     cancelAnimationFrame(this.flight)
-    for (const t of [this.settleTimer, this.nextTimer, this.hideTimer, this.startTimer, this.idleTimer, this.actTimer, this.sleepTimer, this.followTimer, this.restTimer])
+    cancelAnimationFrame(this.holdFrame)
+    clearInterval(this.talkTimer)
+    for (const t of [this.settleTimer, this.nextTimer, this.hideTimer, this.startTimer, this.idleTimer, this.actTimer, this.sleepTimer, this.followTimer, this.restTimer, this.holdTimer, this.peckTimer])
       clearTimeout(t)
   }
 
@@ -460,7 +492,7 @@ export class GuideController {
 
   /** Flies to the next thing worth seeing, or rests if there is nothing new. */
   private tour(line?: string, mustMove = false) {
-    if (this.night) return
+    if (this.night || this.held?.dragging) return
     if (mustMove && line) this.introduced = true
     const next = this.choose(mustMove)
     if (next) {
@@ -476,6 +508,129 @@ export class GuideController {
     }
     // Nothing on screen to sit on: go home to the nest and wait there.
     this.fly(this.home, '', 9000)
+  }
+
+  // --- being picked up ------------------------------------------------------------
+
+  private onDown = (e: PointerEvent) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    this.bird.setPointerCapture(e.pointerId)
+    const { clientX: x, clientY: y } = e
+    this.held = { id: e.pointerId, x, y, sx: x, sy: y, dx: this.pos.x - x, dy: this.pos.y - y, dragging: false }
+    clearTimeout(this.holdTimer)
+    this.holdTimer = window.setTimeout(() => this.grab(), 280)
+  }
+
+  private onHoldMove = (e: PointerEvent) => {
+    const h = this.held
+    if (!h || e.pointerId !== h.id) return
+    h.x = e.clientX
+    h.y = e.clientY
+    if (!h.dragging && Math.hypot(h.x - h.sx, h.y - h.sy) > 6) this.grab()
+  }
+
+  private onUp = (e: PointerEvent) => {
+    const h = this.held
+    if (!h || e.pointerId !== h.id) return
+    clearTimeout(this.holdTimer)
+    this.held = null
+    if (this.bird.hasPointerCapture(e.pointerId)) this.bird.releasePointerCapture(e.pointerId)
+    if (h.dragging) this.letGo()
+    else if (e.type === 'pointerup') this.poke()
+  }
+
+  /** Caught! She flaps, wriggles, complains and pecks at the hand holding her. */
+  private grab() {
+    const h = this.held
+    if (!h || h.dragging) return
+    h.dragging = true
+    cancelAnimationFrame(this.flight)
+    this.flight = 0
+    for (const t of [this.nextTimer, this.sleepTimer, this.startTimer]) clearTimeout(t)
+    this.stopIdle()
+
+    const wasAsleep = this.asleep
+    this.asleep = false
+    this.bird.classList.remove('is-sleeping', 'is-landing', 'is-nesting', 'is-flying')
+    this.zzz.classList.remove('is-shown')
+    this.bird.classList.add('is-held')
+    document.documentElement.classList.add('pako-held')
+    this.returnTo = this.spot
+    this.spot = null
+    this.perch = null
+    // Dangle from the grab point by her back, not her feet.
+    h.dx = clamp(this.pos.x - h.x, -14, 14)
+    h.dy = clamp(this.pos.y - h.y, 6, 26)
+
+    this.say(pick(wasAsleep ? WOKEN : GRABBED))
+    clearInterval(this.talkTimer)
+    this.talkTimer = window.setInterval(() => this.say(pick(STRUGGLE)), 2100)
+    this.schedulePeck()
+
+    const loop = () => {
+      const hold = this.held
+      if (!hold?.dragging) return
+      const t = performance.now()
+      const base = { x: hold.x + hold.dx, y: hold.y + hold.dy }
+      // Wriggling: a fast, uneven shake and a body that keeps twisting.
+      const shake = { x: Math.sin(t / 37) * 2.4 + Math.sin(t / 13) * 0.8, y: Math.cos(t / 29) * 1.8 }
+      let pos = { x: base.x + shake.x, y: base.y + shake.y }
+
+      // A peck: lunge beak-first at the pointer and back.
+      const p = (t - this.peckAt) / 240
+      if (p >= 0 && p <= 1) {
+        const k = Math.sin(Math.PI * p)
+        const tip = { x: hold.x - this.face * 21, y: hold.y + 19 }
+        pos = { x: pos.x + (tip.x - pos.x) * k, y: pos.y + (tip.y - pos.y) * k }
+        this.setTilt(16)
+      } else this.setTilt(Math.sin(t / 55) * 16)
+      this.place(pos)
+      this.holdFrame = requestAnimationFrame(loop)
+    }
+    cancelAnimationFrame(this.holdFrame)
+    this.holdFrame = requestAnimationFrame(loop)
+  }
+
+  private schedulePeck() {
+    clearTimeout(this.peckTimer)
+    this.peckTimer = window.setTimeout(() => {
+      const h = this.held
+      if (!h?.dragging) return
+      // Turn to face the hand, then jab.
+      this.setFace(h.x >= this.pos.x ? 1 : -1)
+      this.peckAt = performance.now()
+      window.setTimeout(() => {
+        if (!this.held?.dragging || !this.peckMark) return
+        this.peckMark.style.transform = `translate3d(${h.x}px, ${h.y}px, 0)`
+        this.peckMark.classList.remove('is-on')
+        void this.peckMark.offsetWidth
+        this.peckMark.classList.add('is-on')
+        if (Math.random() < 0.4) this.say(pick(PECKS))
+      }, 120)
+      this.schedulePeck()
+    }, 700 + Math.random() * 1300)
+  }
+
+  /** Let go: she shakes herself off, says her piece, and flies back. */
+  private letGo() {
+    cancelAnimationFrame(this.holdFrame)
+    clearInterval(this.talkTimer)
+    clearTimeout(this.peckTimer)
+    document.documentElement.classList.remove('pako-held')
+    this.bird.classList.remove('is-held')
+    this.bird.classList.add('is-flying')
+    this.setTilt(-6)
+    this.say(pick(RELEASED))
+    this.act('ruffle', 600)
+
+    const back = this.night ? this.home : this.returnTo
+    clearTimeout(this.nextTimer)
+    this.nextTimer = window.setTimeout(() => {
+      if (this.held) return
+      if (back && (back === this.home || !(back instanceof HTMLElement) || back.isConnected)) this.fly(back, '', 8500)
+      else this.tour(undefined, true)
+    }, 1300)
   }
 
   // --- keeping close to the cursor -------------------------------------------------
@@ -501,7 +656,7 @@ export class GuideController {
 
   /** If the cursor has wandered off, fly over to something near it. */
   private follow() {
-    if (this.flight || this.night || this.section === null || !this.cursor) return
+    if (this.flight || this.held || this.night || this.section === null || !this.cursor) return
     if (dist(this.pos, this.cursor) <= cursorRadius()) return
     const since = performance.now() - this.landedAt
     if (since < 1200) {
@@ -714,7 +869,7 @@ export class GuideController {
   private startIdle() {
     clearTimeout(this.idleTimer)
     this.idleTimer = window.setTimeout(() => {
-      if (this.flight || this.asleep) return
+      if (this.flight || this.asleep || this.held) return
       this.refresh()
       const total = ACTS.reduce((n, [, w]) => n + w, 0)
       let roll = Math.random() * total
@@ -803,7 +958,7 @@ export class GuideController {
 
   /** After scrolling stops: follow the reader if her perch left the screen. */
   private settled = () => {
-    if (this.flight || !this.spot || this.section === null || this.night) return
+    if (this.flight || this.held || !this.spot || this.section === null || this.night) return
     this.refresh()
     if (this.cursor) this.restTimer = window.setTimeout(this.cursorRested, CURSOR_REST_MS)
     if (!this.visible(this.pos)) return this.tour(undefined, true)

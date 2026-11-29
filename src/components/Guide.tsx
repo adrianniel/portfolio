@@ -54,7 +54,6 @@ export function Guide({ section, routeKey }: { section: Section; routeKey: strin
         ref={bird}
         type="button"
         tabIndex={-1}
-        onClick={() => guide.current?.poke()}
         className="guide-bird pointer-events-auto"
         title="Pako"
       >
@@ -69,6 +68,10 @@ export function Guide({ section, routeKey }: { section: Section; routeKey: strin
         <span>Z</span>
       </div>
       <div ref={bubble} className="guide-bubble" />
+      {/* The little impact mark when she pecks the hand holding her. */}
+      <svg className="guide-peck" viewBox="-10 -10 20 20" width="20" height="20">
+        <path d="M0-8v4M0 4v4M-8 0h4M4 0h4M-5.6-5.6l2.6 2.6M3 3l2.6 2.6M-5.6 5.6 3-3" />
+      </svg>
     </div>
   )
 }
