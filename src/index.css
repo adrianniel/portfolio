@@ -363,6 +363,11 @@
     opacity: 1;
   }
 
+  /* Scrolled out of sight with her: gone at once, no fade. */
+  .guide-bubble.is-cut {
+    transition: none;
+  }
+
   /* The little outlined tail points down at the bird; script sets --tail. */
   .guide-bubble::after {
     content: '';

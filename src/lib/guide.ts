@@ -205,7 +205,6 @@ export class GuideController {
   private perch: Fix | null = null
   private bubbleSize = { w: 0, h: 0 }
   private flight = 0
-  private scrollFrame = 0
   private settleTimer = 0
   private nextTimer = 0
   private hideTimer = 0
@@ -257,7 +256,6 @@ export class GuideController {
     window.removeEventListener('resize', this.onScroll)
     window.removeEventListener('pointermove', this.onPointerMove)
     cancelAnimationFrame(this.flight)
-    cancelAnimationFrame(this.scrollFrame)
     for (const t of [this.settleTimer, this.nextTimer, this.hideTimer, this.startTimer, this.idleTimer, this.actTimer, this.sleepTimer, this.followTimer, this.restTimer])
       clearTimeout(t)
   }
@@ -707,6 +705,7 @@ export class GuideController {
       return
     }
     this.bubble.textContent = line
+    this.bubble.classList.remove('is-cut')
     this.bubble.classList.add('is-shown')
     // Measured once per line, so following a scroll never reads layout.
     this.bubbleSize = { w: this.bubble.offsetWidth, h: this.bubble.offsetHeight }
@@ -718,10 +717,21 @@ export class GuideController {
     this.bubble.classList.remove('is-shown')
   }
 
+  /**
+   * The bubble rides with her: no clamping to the top of the screen, so when
+   * the page scrolls it moves with the bird. Once she is scrolled out of
+   * sight the bubble goes at once, without the slow fade.
+   */
   private placeBubble() {
     const { w, h } = this.bubbleSize
     const left = clamp(this.pos.x - 24, 8, window.innerWidth - w - 8)
-    const top = Math.max(8, this.pos.y - FOOT_Y - h - 2)
+    const top = this.pos.y - FOOT_Y - h - 2
+    if (this.pos.y < 0 || this.pos.y - FOOT_Y > window.innerHeight) {
+      clearTimeout(this.hideTimer)
+      this.bubble.classList.add('is-cut')
+      this.bubble.classList.remove('is-shown')
+      return
+    }
     this.bubble.style.transform = `translate3d(${left}px, ${top}px, 0)`
     this.bubble.style.setProperty('--tail', `${clamp(this.pos.x - left - 5, 8, w - 18)}px`)
   }
@@ -729,12 +739,8 @@ export class GuideController {
   // --- scrolling -----------------------------------------------------------------
 
   private onScroll = () => {
-    if (!this.scrollFrame) {
-      this.scrollFrame = requestAnimationFrame(() => {
-        this.scrollFrame = 0
-        if (!this.flight && this.perch) this.place(this.onScreen(this.perch))
-      })
-    }
+    // Same frame as the scroll (no rAF hop): bird and bubble never trail the page.
+    if (!this.flight && this.perch) this.place(this.onScreen(this.perch))
     clearTimeout(this.settleTimer)
     this.settleTimer = window.setTimeout(this.settled, 400)
     // Scrolling with the mouse on the page is still reading, not resting.
