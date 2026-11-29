@@ -1,14 +1,14 @@
 import { projects } from '../data/content'
 import { to } from '../lib/router'
 import { Reveal } from './Reveal'
-import { SwarmImage } from './SwarmImage'
+import { PinnedPhoto } from './PinnedPhoto'
 
 export function Home() {
   const live = projects.filter((p) => p.status === 'Live').length
 
   return (
     <article aria-labelledby="home-title">
-      <div className="grid gap-10 sm:grid-cols-[1fr_12rem] sm:items-end sm:gap-12">
+      <div className="grid gap-10 sm:grid-cols-[1fr_13rem] sm:items-end sm:gap-12">
         <div>
           <p className="label mb-6">00 — Full-stack developer · Bohol, PH</p>
           <h1
@@ -33,18 +33,7 @@ export function Home() {
           </Reveal>
         </div>
 
-        <SwarmImage
-          image="niel"
-          alt="Niel Adrian Garig, smiling, in a dark sweater"
-          sizes="(min-width: 640px) 12rem, 11rem"
-          priority
-          duration={1800}
-          aspect="3 / 4"
-          say="That's Niel. He built everything here."
-          // A cut-out: no box, head to chest, fading out towards the bottom.
-          imgClassName="object-cover object-top [mask-image:linear-gradient(to_bottom,black_72%,transparent)]"
-          className="mx-auto w-48 sm:w-full"
-        />
+        <PinnedPhoto className="mx-auto w-52 sm:w-full" />
       </div>
 
       <dl
