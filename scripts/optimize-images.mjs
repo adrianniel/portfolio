@@ -5,7 +5,7 @@
 //
 // assets-raw/
 //   niel.png                  -> portrait cut out of its background (RGBA),
-//                                ink/cream duotone, trimmed to the figure
+//                                natural colour warmed a touch, trimmed to the figure
 //   projects/<slug>.(png|jpg) -> project previews (16:10 crop)
 //   certificates/<slug>.*     -> certificates (kept whole)
 
@@ -18,37 +18,34 @@ const RAW = "assets-raw";
 const OUT = "public/img";
 const MANIFEST = "src/data/images.ts";
 
-const INK = [0x16, 0x13, 0x0f];
-const CREAM = [0xf2, 0xeb, 0xdc];
 
 const groups = [
-  { dir: "", match: /^niel\./, widths: [480, 960], duotone: true },
+  { dir: "", match: /^niel\./, widths: [480, 960], cutout: true },
   { dir: "projects", widths: [720, 1440], aspect: 16 / 10 },
   { dir: "certificates", widths: [600, 1400] },
 ];
 
 /**
- * Maps luminance onto a gradient from ink (shadows) to cream (highlights).
- * Keeps transparency, and for a cut-out trims the empty space around the
+ * Prepares the portrait cut-out. Keeps transparency, and for a cut-out trims the empty space around the
  * figure (a few pixels of air on the sides, none on top, so whatever stands
  * on the image's top edge stands on the head).
  */
-async function duotone(input) {
+async function cutout(input) {
   const meta = await sharp(input).metadata();
+  // Natural colour, warmed a touch so skin reads healthy against the cream.
   const { data, info } = await sharp(input)
     .removeAlpha()
-    .grayscale()
-    .normalise()
+    .modulate({ saturation: 1.08, brightness: 1.01 })
+    .linear([1.03, 1.0, 0.95], [2, 0, -2])
     .raw()
     .toBuffer({ resolveWithObject: true });
   const alpha = meta.hasAlpha
     ? await sharp(input).ensureAlpha().extractChannel(3).raw().toBuffer()
-    : Buffer.alloc(data.length, 255);
+    : Buffer.alloc(info.width * info.height, 255);
 
   const out = Buffer.alloc(info.width * info.height * 4);
-  for (let i = 0; i < data.length; i++) {
-    const t = Math.pow(data[i] / 255, 0.9);
-    for (let c = 0; c < 3; c++) out[i * 4 + c] = Math.round(INK[c] + (CREAM[c] - INK[c]) * t);
+  for (let i = 0; i < info.width * info.height; i++) {
+    for (let c = 0; c < 3; c++) out[i * 4 + c] = data[i * 3 + c];
     out[i * 4 + 3] = alpha[i];
   }
   let img = sharp(out, { raw: { width: info.width, height: info.height, channels: 4 } });
@@ -115,7 +112,7 @@ for (const group of groups) {
     const slug = path.parse(file).name;
     let input = path.join(src, file);
     let perchX, perchY;
-    if (group.duotone) ({ buffer: input, perchX, perchY } = await duotone(input));
+    if (group.cutout) ({ buffer: input, perchX, perchY } = await cutout(input));
 
     const meta = await sharp(input).metadata();
     let width = meta.width;
