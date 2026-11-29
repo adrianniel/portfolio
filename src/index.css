@@ -730,13 +730,26 @@
  * The Pinboard.
  * ------------------------------------------------------------------------ */
 @layer components {
+  /*
+   * The pinboard fills everything right of the sidebar, edge to edge and top
+   * to bottom (on phones: the whole screen, under the top bar).
+   */
+  .board-shell {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
+
+  @media (min-width: 1024px) {
+    .board-shell {
+      left: max(17rem, calc((100vw - 78rem) / 2 + 17rem));
+    }
+  }
+
   .board-frame {
-    position: relative;
-    height: min(74vh, 780px);
-    min-height: 460px;
+    position: absolute;
+    inset: 0;
     overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--color-ink) 18%, transparent);
-    border-radius: 6px;
     background-color: var(--color-cream-deep);
     background-image: radial-gradient(color-mix(in srgb, var(--color-ink) 22%, transparent) 1px, transparent 1.2px);
     cursor: grab;
@@ -944,9 +957,10 @@
     color: var(--color-ink);
   }
 
+  /* Bottom-left: Pako's nest lives in the bottom-right corner. */
   .board-controls {
     position: absolute;
-    right: 12px;
+    left: 12px;
     bottom: 12px;
     display: flex;
     overflow: hidden;
@@ -985,12 +999,58 @@
   }
 
   .board-hint {
-    top: 12px;
+    bottom: 16px;
   }
 
   .board-toast {
-    bottom: 58px;
+    bottom: 64px;
     animation: note-in 0.45s var(--ease-out-expo);
+  }
+
+  /* The heading over the board: frosted, readable, out of the way. */
+  .board-head {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    padding: 4.75rem 1.25rem 0.85rem;
+    background: color-mix(in srgb, var(--color-cream) 72%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.15);
+    backdrop-filter: blur(14px) saturate(1.15);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 10%, transparent);
+    /* Panning still works through the text; only controls take the pointer. */
+    pointer-events: none;
+  }
+
+  .board-head button,
+  .board-head a,
+  .board-head input,
+  .board-head textarea,
+  .board-head label,
+  .board-head .compose {
+    pointer-events: auto;
+  }
+
+  @media (min-width: 640px) {
+    .board-head {
+      padding: 4.75rem 2.5rem 0.85rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .board-head {
+      /* Clear of the day/night switch in the top-right corner. */
+      padding: 1.75rem 5.5rem 0.85rem 3rem;
+    }
+  }
+
+  .board-head-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 2.5rem;
   }
 
   .swatch {

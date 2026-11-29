@@ -20,7 +20,7 @@ export function BoardStatus({
           : `${typing.length} people are writing notes…`
 
   return (
-    <div className="label mt-10 mb-4 flex flex-wrap items-center gap-x-4 gap-y-2" aria-live="polite">
+    <div className="label mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2" aria-live="polite">
       <span className="flex items-center gap-2">
         <span className="relative flex size-2" aria-hidden="true">
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-ink opacity-40 motion-reduce:hidden" />

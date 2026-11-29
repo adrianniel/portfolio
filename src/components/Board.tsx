@@ -129,6 +129,9 @@ export function Board() {
   const visitors = useVisitors()
   const frameRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<View>({ x: 0, y: 0, z: 1 })
+  const headRef = useRef<HTMLElement>(null)
+  /** Half the header's height: centres things in the part of the board you can see. */
+  const lift = () => (headRef.current?.offsetHeight ?? 0) / 2
   const viewRef = useRef(view)
   const [placing, setPlacing] = useState<Placing | null>(null)
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null)
@@ -141,6 +144,13 @@ export function Board() {
     viewRef.current = view
     reflow()
   }, [view])
+
+  // Start with Niel's photo in the middle of the visible board (the header
+  // is measured once it exists, so this syncs with the DOM).
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setView({ x: 0, y: lift(), z: 1 }))
+    return () => cancelAnimationFrame(id)
+  }, [])
 
   /** Board coordinates for a point on screen. */
   const toBoard = useCallback((cx: number, cy: number) => {
@@ -162,7 +172,7 @@ export function Board() {
 
   /** Pans so a note (or Niel's photo, for null) is in the middle. */
   const focusOn = useCallback((note: Note | null) => {
-    setView((v) => ({ x: note ? -note.x * v.z : 0, y: note ? -note.y * v.z : 0, z: v.z }))
+    setView((v) => ({ x: note ? -note.x * v.z : 0, y: (note ? -note.y * v.z : 0) + lift(), z: v.z }))
   }, [])
 
   // Wheel: pan; Ctrl/⌘ + wheel (and trackpad pinch): zoom.
@@ -244,45 +254,7 @@ export function Board() {
   } as CSSProperties
 
   return (
-    <article aria-labelledby="view-title">
-      <p className="mb-8 flex items-end justify-between">
-        <span className="font-dot text-3xl leading-none font-black">05</span>
-        <span className="label">Pinboard</span>
-      </p>
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
-        <div className="max-w-[34rem]">
-          <Reveal
-            as="h1"
-            id="view-title"
-            stagger={45}
-            say="The Pinboard! Leave Niel a note."
-            className="font-display text-[clamp(2.25rem,6vw,3.5rem)] leading-[1.02] tracking-[-0.015em] text-balance"
-          >
-            Leave Niel a note.
-          </Reveal>
-          <Reveal className="mt-5 leading-relaxed text-ink-soft text-pretty">
-            A wall for whatever you want to say: hello, feedback, a joke. Pin it anywhere around the photo. No
-            account needed; you can take your own notes down later.
-          </Reveal>
-        </div>
-        <Compose
-          placing={placing}
-          onPlace={setPlacing}
-          onPosted={(note) => {
-            setPlacing(null)
-            setGhost(null)
-            setFresh(note.id)
-            setToast({ text: 'Your note is up!', note })
-            window.setTimeout(() => {
-              const el = document.querySelector(`[data-note="${note.id}"]`)
-              if (el) window.dispatchEvent(new CustomEvent('pako:announce', { detail: { el, line: `Nice note, ${note.name}!` } }))
-            }, 250)
-          }}
-        />
-      </div>
-
-      <BoardStatus people={onBoard} typing={typing} notes={notes.length} status={status} />
-
+    <article aria-labelledby="view-title" className="board-shell">
       <div
         ref={frameRef}
         className={`board-frame ${placing ? 'is-placing' : ''}`}
@@ -327,7 +299,7 @@ export function Board() {
           <button type="button" onClick={() => zoomAt(innerWidth / 2, innerHeight / 2, view.z / 1.25)} aria-label="Zoom out">
             −
           </button>
-          <button type="button" onClick={() => setView({ x: 0, y: 0, z: 1 })} aria-label="Back to Niel's photo" className="board-home">
+          <button type="button" onClick={() => setView({ x: 0, y: lift(), z: 1 })} aria-label="Back to Niel's photo" className="board-home">
             ⌖
           </button>
           <button type="button" onClick={() => zoomAt(innerWidth / 2, innerHeight / 2, view.z * 1.25)} aria-label="Zoom in">
@@ -348,6 +320,44 @@ export function Board() {
 
         {status === 'error' && <p className="board-hint">The board is having trouble loading. Try again in a moment.</p>}
       </div>
+      {/* The heading floats over the top of the board, on frosted glass. */}
+      <header ref={headRef} className="board-head">
+        <div className="board-head-row">
+          <div className="max-w-[36rem]">
+            <p className="label mb-3">05 — Pinboard</p>
+            <Reveal
+              as="h1"
+              id="view-title"
+              stagger={45}
+              say="The Pinboard! Leave Niel a note."
+              className="font-display text-[clamp(1.9rem,4.4vw,2.9rem)] leading-[1.02] tracking-[-0.015em] text-balance"
+            >
+              Leave Niel a note.
+            </Reveal>
+            <Reveal className="mt-3 max-w-[32rem] text-[0.95rem] leading-relaxed text-ink-soft text-pretty">
+              A wall for whatever you want to say: hello, feedback, a joke. Pin it anywhere around the photo. No
+              account needed; you can take your own notes down later.
+            </Reveal>
+          </div>
+          <div className="board-head-action">
+            <Compose
+              placing={placing}
+              onPlace={setPlacing}
+              onPosted={(note) => {
+                setPlacing(null)
+                setGhost(null)
+                setFresh(note.id)
+                setToast({ text: 'Your note is up!', note })
+                window.setTimeout(() => {
+                  const el = document.querySelector(`[data-note="${note.id}"]`)
+                  if (el) window.dispatchEvent(new CustomEvent('pako:announce', { detail: { el, line: `Nice note, ${note.name}!` } }))
+                }, 250)
+              }}
+            />
+          </div>
+        </div>
+        <BoardStatus people={onBoard} typing={typing} notes={notes.length} status={status} />
+      </header>
     </article>
   )
 }
