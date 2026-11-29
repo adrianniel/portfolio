@@ -1014,7 +1014,7 @@
     left: 0;
     right: 0;
     z-index: 20;
-    padding: 4.75rem 1.25rem 0.85rem;
+    padding: 4.25rem 1.25rem 0.7rem;
     background: color-mix(in srgb, var(--color-cream) 72%, transparent);
     -webkit-backdrop-filter: blur(14px) saturate(1.15);
     backdrop-filter: blur(14px) saturate(1.15);
@@ -1034,21 +1034,45 @@
 
   @media (min-width: 640px) {
     .board-head {
-      padding: 4.75rem 2.5rem 0.85rem;
+      padding: 4.25rem 2.5rem 0.7rem;
     }
   }
 
   @media (min-width: 1024px) {
     .board-head {
       /* Clear of the day/night switch in the top-right corner. */
-      padding: 1.75rem 5.5rem 0.85rem 3rem;
+      padding: 1.25rem 5.5rem 0.7rem 3rem;
+    }
+  }
+
+  /* The steps float over the board under the button: the header never grows. */
+  .board-head-action {
+    position: relative;
+    /* Holds the button's size even while the panel floats, so nothing reflows. */
+    min-width: 10.5rem;
+    min-height: 44px;
+  }
+
+  .board-head .compose {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 30;
+    width: min(22rem, calc(100vw - 2.5rem));
+    animation: note-in 0.3s var(--ease-out-expo);
+  }
+
+  @media (max-width: 639px) {
+    .board-head .compose {
+      right: auto;
+      left: 0;
     }
   }
 
   .board-head-row {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
     gap: 1rem 2.5rem;
   }
