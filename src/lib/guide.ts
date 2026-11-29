@@ -69,7 +69,7 @@ const SLEEP_TALK = ['Zzz… five more minutes.', 'Mmh… it is night. Flip the m
  * and she gets more and more dramatic about it. She calms down after a while.
  */
 const INTRODUCTIONS = [
-  "Hi! I'm Pako, Niel's hummingbird. I'm the tour guide here.",
+  "Hi! I'm Pako, Niel's pet. I'm the tour guide here.",
   'I live in that nest down in the corner. Rent is free.',
   'My wings beat about 50 times a second. Show-off, I know.',
   "Psst. The orange button is the one he's hoping you click.",
