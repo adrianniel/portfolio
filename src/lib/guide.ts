@@ -11,7 +11,11 @@ import type { Section } from './router'
  * of the perch with a little bob, then a soft settle. Perched, she breathes, blinks, looks
  * around, preens, flicks her tail and now and then buzzes round to face the
  * other way. On a page switch she first hops onto the sidebar, so she is
- * never swept away with the old view. Plain DOM and requestAnimationFrame:
+ * never swept away with the old view.
+ *
+ * She keeps close to the reader: while the mouse is moving she only perches
+ * within a radius of the cursor (and flies over if it wanders off). Once the
+ * cursor has rested for 7 seconds she is free to explore the rest of the page. Plain DOM and requestAnimationFrame:
  * React never re-renders for her.
  */
 
@@ -28,6 +32,12 @@ type Fix = { x: number; y: number; fixed: boolean }
 const FOOT_X = 18.5
 const FOOT_Y = 31
 const TOP_SAFE = 64
+/** How long the cursor must rest before she may wander beyond it. */
+const CURSOR_REST_MS = 7000
+
+/** The circle around the cursor she keeps to: about 300px on a laptop. */
+const cursorRadius = () => clamp(window.innerWidth * 0.22, 220, 340)
+const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
 export const INTRO = "Hi, I'm Pip! I'll show you around. Follow me."
 
@@ -214,6 +224,14 @@ export class GuideController {
   /** True until her first flight: the page has only just opened. */
   private fresh = true
   private sleepTimer = 0
+  /** The mouse (never touch), and when it last moved. Null until it moves. */
+  private cursor: Point | null = null
+  private lastMove = 0
+  private followTimer = 0
+  private restTimer = 0
+  private landedAt = 0
+  /** Set on a page switch: her next stop is in the new view. */
+  private entering = false
 
   constructor(bird: HTMLElement, bubble: HTMLElement, homes: HTMLElement[], zzz: HTMLElement) {
     this.bird = bird
@@ -231,14 +249,16 @@ export class GuideController {
     this.place(this.pos)
     window.addEventListener('scroll', this.onScroll, { passive: true })
     window.addEventListener('resize', this.onScroll)
+    window.addEventListener('pointermove', this.onPointerMove, { passive: true })
   }
 
   destroy() {
     window.removeEventListener('scroll', this.onScroll)
     window.removeEventListener('resize', this.onScroll)
+    window.removeEventListener('pointermove', this.onPointerMove)
     cancelAnimationFrame(this.flight)
     cancelAnimationFrame(this.scrollFrame)
-    for (const t of [this.settleTimer, this.nextTimer, this.hideTimer, this.startTimer, this.idleTimer, this.actTimer, this.sleepTimer])
+    for (const t of [this.settleTimer, this.nextTimer, this.hideTimer, this.startTimer, this.idleTimer, this.actTimer, this.sleepTimer, this.followTimer, this.restTimer])
       clearTimeout(t)
   }
 
@@ -252,10 +272,11 @@ export class GuideController {
     if (this.night) return // asleep in the nest; the page can change without her
 
     if (first) {
-      this.startTimer = window.setTimeout(() => this.tour(INTRO), 1200)
+      this.startTimer = window.setTimeout(() => this.tour(INTRO, true), 1200)
       return
     }
     const nav = this.navSpot()
+    this.entering = true
     // Hop onto the sidebar while the view changes, then go explore it.
     if (nav) this.fly(nav, ON_SWITCH[section], 1000)
     else this.fly({ x: window.innerWidth - 40, y: TOP_SAFE + 44 }, ON_SWITCH[section], 900)
@@ -334,21 +355,70 @@ export class GuideController {
     return label && isShown(label) ? label : null
   }
 
-  /** Perches on screen right now: the open view first, then the sidebar. */
-  private candidates(): HTMLElement[] {
+  /** Perches on screen right now (the open view first, then the sidebar), measured. */
+  private candidates(): { el: HTMLElement; p: Point }[] {
     const inView = [...document.querySelectorAll<HTMLElement>('#view [data-say]')]
     const aside = [...document.querySelectorAll<HTMLElement>('aside [data-say]')]
-    return [...inView, ...aside].filter((el) => isShown(el) && this.visible(this.anchor(el)))
+    return [...inView, ...aside].flatMap((el) => {
+      if (!isShown(el)) return []
+      const p = this.anchor(el)
+      return this.visible(p) ? [{ el, p }] : []
+    })
   }
 
-  /** Flies to the next thing worth seeing, or rests if she has said it all. */
-  private tour(line?: string) {
+  private cursorActive() {
+    return this.cursor !== null && performance.now() - this.lastMove < CURSOR_REST_MS
+  }
+
+  /**
+   * Picks her next perch.
+   *  - Just switched pages: the new view, nearest the cursor first.
+   *  - Mouse moving: only inside the radius around the cursor. Something new
+   *    there first; if she is outside the radius, the nearest perch inside it.
+   *  - Mouse resting 7 s: something new beyond the radius, then anywhere.
+   *  - No mouse (touch): something new, in page order.
+   * With mustMove she always goes somewhere (her perch scrolled away, or the intro).
+   */
+  private choose(mustMove: boolean): HTMLElement | null {
+    let all = this.candidates().filter((c) => c.el !== this.spot)
+    const fresh = (list: typeof all) => list.find((c) => !this.seen.has(c.el))?.el
+    const cursor = this.cursor
+    const byCursor = (list: typeof all) => (cursor ? [...list].sort((x, y) => dist(x.p, cursor) - dist(y.p, cursor)) : list)
+
+    if (this.entering) {
+      this.entering = false
+      const inView = all.filter((c) => c.el.closest('#view'))
+      if (inView.length) all = byCursor(inView)
+      return fresh(all) ?? all[0]?.el ?? null
+    }
+
+    if (cursor && this.cursorActive()) {
+      const sorted = byCursor(all)
+      const r = cursorRadius()
+      const inside = sorted.filter((c) => dist(c.p, cursor) <= r)
+      const away = dist(this.pos, cursor) > r
+      return fresh(inside) ?? (away ? inside[0]?.el : undefined) ?? (mustMove ? (fresh(sorted) ?? sorted[0]?.el) : null) ?? null
+    }
+
+    if (cursor) {
+      const r = cursorRadius()
+      const beyond = all.filter((c) => dist(c.p, cursor) > r)
+      return fresh(beyond) ?? fresh(all) ?? (mustMove ? all[0]?.el : null) ?? null
+    }
+
+    return fresh(all) ?? (mustMove ? all[0]?.el : null) ?? null
+  }
+
+  /** Flies to the next thing worth seeing, or rests if there is nothing new. */
+  private tour(line?: string, mustMove = false) {
     if (this.night) return
     if (line === INTRO) this.introduced = true
-    const next = this.candidates().find((el) => !this.seen.has(el) && el !== this.spot)
+    const next = this.choose(mustMove)
     if (next) {
+      // Something new gets her line; a hop back to the reader is quiet.
+      const says = line ?? (this.seen.has(next) ? '' : (next.dataset.say ?? ''))
       this.seen.add(next)
-      this.fly(next, line ?? next.dataset.say ?? '')
+      this.fly(next, says)
       return
     }
     if (this.spot && !this.flight && this.visible(this.pos)) {
@@ -359,6 +429,46 @@ export class GuideController {
     this.fly(this.home, '', 9000)
   }
 
+  // --- keeping close to the cursor -------------------------------------------------
+
+  private onPointerMove = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') return
+    this.cursor = { x: e.clientX, y: e.clientY }
+    this.markActive()
+  }
+
+  private markActive() {
+    this.lastMove = performance.now()
+    clearTimeout(this.restTimer)
+    clearTimeout(this.followTimer)
+    // Act once the cursor pauses, not on every pixel it moves.
+    this.followTimer = window.setTimeout(this.cursorPaused, 450)
+  }
+
+  private cursorPaused = () => {
+    this.follow()
+    this.restTimer = window.setTimeout(this.cursorRested, CURSOR_REST_MS - 450)
+  }
+
+  /** If the cursor has wandered off, fly over to something near it. */
+  private follow() {
+    if (this.flight || this.night || this.section === null || !this.cursor) return
+    if (dist(this.pos, this.cursor) <= cursorRadius()) return
+    const since = performance.now() - this.landedAt
+    if (since < 1200) {
+      // Let her finish landing first.
+      clearTimeout(this.followTimer)
+      this.followTimer = window.setTimeout(() => this.follow(), 1200 - since)
+      return
+    }
+    this.tour()
+  }
+
+  /** The cursor has rested 7 s: she may go and look at the rest of the page. */
+  private cursorRested = () => {
+    if (this.flight || this.night) return
+    this.scheduleNext(this.bubble.classList.contains('is-shown') ? 2500 : 400)
+  }
 
   private scheduleNext(ms: number) {
     clearTimeout(this.nextTimer)
@@ -513,6 +623,7 @@ export class GuideController {
   }
 
   private land(line: string, then: number) {
+    this.landedAt = performance.now()
     this.bird.classList.remove('is-flying', 'is-landing')
     this.setTilt(0)
     void this.bird.offsetWidth
@@ -626,15 +737,21 @@ export class GuideController {
     }
     clearTimeout(this.settleTimer)
     this.settleTimer = window.setTimeout(this.settled, 400)
+    // Scrolling with the mouse on the page is still reading, not resting.
+    if (this.cursor) {
+      this.lastMove = performance.now()
+      clearTimeout(this.restTimer)
+    }
   }
 
   /** After scrolling stops: follow the reader if her perch left the screen. */
   private settled = () => {
     if (this.flight || !this.spot || this.section === null || this.night) return
     this.refresh()
-    const offscreen = !this.visible(this.pos)
-    const fresh = this.candidates().some((el) => !this.seen.has(el))
-    const talking = this.bubble.classList.contains('is-shown')
-    if (offscreen || (fresh && !talking)) this.tour()
+    if (this.cursor) this.restTimer = window.setTimeout(this.cursorRested, CURSOR_REST_MS)
+    if (!this.visible(this.pos)) return this.tour(undefined, true)
+    if (this.cursorActive()) return this.follow()
+    const fresh = this.candidates().some((c) => !this.seen.has(c.el))
+    if (fresh && !this.bubble.classList.contains('is-shown')) this.tour()
   }
 }
