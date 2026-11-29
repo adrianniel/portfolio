@@ -24,6 +24,15 @@ export const images = {
     "perchX": 0.383,
     "perchY": 0.009
   },
+  "niel-photo": {
+    "base": "img/niel-photo",
+    "widths": [
+      480,
+      900
+    ],
+    "width": 1170,
+    "height": 1463
+  },
   "projects/dagohoy": {
     "base": "img/projects/dagohoy",
     "widths": [

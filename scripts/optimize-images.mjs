@@ -6,6 +6,7 @@
 // assets-raw/
 //   niel.png                  -> portrait cut out of its background (RGBA),
 //                                natural colour warmed a touch, trimmed to the figure
+//   niel-photo.jpeg           -> the original photo for the framed print (4:5)
 //   projects/<slug>.(png|jpg) -> project previews (16:10 crop)
 //   certificates/<slug>.*     -> certificates (kept whole)
 
@@ -21,6 +22,8 @@ const MANIFEST = "src/data/images.ts";
 
 const groups = [
   { dir: "", match: /^niel\./, widths: [480, 960], cutout: true },
+  // The framed photo on the home page: the original shot, background and all.
+  { dir: "", match: /^niel-photo\./, widths: [480, 900], warm: true, aspect: 4 / 5 },
   { dir: "projects", widths: [720, 1440], aspect: 16 / 10 },
   { dir: "certificates", widths: [600, 1400] },
 ];
@@ -97,6 +100,15 @@ async function cutout(input) {
   };
 }
 
+/** Natural colour, warmed a touch (the same grade as the cut-out). */
+async function warm(input) {
+  return sharp(input)
+    .modulate({ saturation: 1.08, brightness: 1.01 })
+    .linear([1.03, 1.0, 0.95], [2, 0, -2])
+    .png()
+    .toBuffer();
+}
+
 const manifest = {};
 
 for (const group of groups) {
@@ -113,6 +125,7 @@ for (const group of groups) {
     let input = path.join(src, file);
     let perchX, perchY;
     if (group.cutout) ({ buffer: input, perchX, perchY } = await cutout(input));
+    if (group.warm) input = await warm(input);
 
     const meta = await sharp(input).metadata();
     let width = meta.width;
