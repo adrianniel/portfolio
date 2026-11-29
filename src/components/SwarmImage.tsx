@@ -14,7 +14,7 @@ type Props = {
   imgClassName?: string
   /** Load eagerly with high priority (above the fold). */
   priority?: boolean
-  /** Total build time in ms. */
+  /** Roughly how long the build takes, in ms (it is kept quick). */
   duration?: number
   /** CSS aspect-ratio override, e.g. "4 / 5". Defaults to the image's own. */
   aspect?: string
@@ -34,35 +34,59 @@ function palette() {
 }
 const HELPERS = ['niel', 'react', 'rust', 'prisma', 'vite', 'nest', 'expo', 'tailwind']
 
-type Tile = { x: number; y: number; w: number; h: number; cx: number; cy: number; hitAt: number }
-type Cursor = {
-  label: string
-  x: number
-  y: number
-  fromX: number
-  fromY: number
-  toX: number
-  toY: number
-  start: number
-  travel: number
-  tile: Tile | null
-  leaving: boolean
+const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n)
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+const smooth = (t: number) => t * t * (3 - 2 * t)
+
+/*
+ * The timelapse: four passes, each spreading over the picture like paint
+ * soaking into paper (an organic front, not a grid), overlapping a little:
+ *   sketch  the picture's structure drawn in line
+ *   xray    the same structure as a glowing negative
+ *   tones   colour blocked in, soft and unfinished
+ *   detail  the photo itself comes through
+ * Times are fractions of the whole build.
+ */
+const STAGES = { sketch: [0, 0.38], xray: [0.18, 0.58], tones: [0.4, 0.8], detail: [0.62, 1] } as const
+/** Softness of each front, as a share of the build (wider = more blended). */
+const SOFT = 0.22
+
+/** Smooth value noise on a coarse grid, for an organic spread. */
+function noiseField(cols: number, rows: number, scale: number) {
+  const gw = Math.ceil(cols / scale) + 2
+  const gh = Math.ceil(rows / scale) + 2
+  const grid = Array.from({ length: gw * gh }, () => Math.random())
+  return (x: number, y: number) => {
+    const gx = x / scale
+    const gy = y / scale
+    const x0 = Math.floor(gx)
+    const y0 = Math.floor(gy)
+    const tx = smooth(gx - x0)
+    const ty = smooth(gy - y0)
+    const v = (i: number, j: number) => grid[j * gw + i]
+    const a = v(x0, y0) + (v(x0 + 1, y0) - v(x0, y0)) * tx
+    const b = v(x0, y0 + 1) + (v(x0 + 1, y0 + 1) - v(x0, y0 + 1)) * tx
+    return a + (b - a) * ty
+  }
 }
 
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
-/** The structure trace that sweeps down before the cursors arrive. */
-const TRACE = 560
-/** How long a hit tile shows its X-ray before the photo comes through. */
-const XRAY = 320
-const FADE = 280
-const easeOut = (t: number) => 1 - (1 - t) ** 3
+/** Draws an image the way object-fit: cover places it. */
+function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: number, h: number) {
+  const [px = '50%', py = '50%'] = getComputedStyle(img).objectPosition.split(' ')
+  const frac = (v: string) => (v.endsWith('%') ? parseFloat(v) / 100 : 0.5)
+  const fit = Math.max(w / img.naturalWidth, h / img.naturalHeight)
+  const dw = img.naturalWidth * fit
+  const dh = img.naturalHeight * fit
+  ctx.drawImage(img, (w - dw) * frac(px), (h - dh) * frac(py), dw, dh)
+}
 
 /**
- * An image that is rebuilt in front of you when it scrolls into view: first a
- * scan line traces its structure (a blueprint of its edges), then a swarm of
- * cursors works through it tile by tile; each tile flashes as an X-ray before
- * the photo comes through. Cut-outs keep their silhouette the whole time. The real <img> is always in the DOM; the canvas only covers it while
- * the swarm works, and is skipped entirely with reduced motion.
+ * An image that is crafted in front of you when it scrolls into view, like a
+ * timelapse: its structure is sketched, X-rayed, its colours are blocked in,
+ * then the detail comes through, while a few cursors work along the edge.
+ * Cut-outs keep their silhouette the whole time. The real <img> is always in
+ * the DOM; the canvas only covers it while it builds, and is skipped entirely
+ * with reduced motion.
  */
 export function SwarmImage({
   image,
@@ -71,7 +95,7 @@ export function SwarmImage({
   className = '',
   imgClassName = '',
   priority = false,
-  duration = 2000,
+  duration = 1500,
   aspect,
   say,
 }: Props) {
@@ -125,111 +149,115 @@ export function SwarmImage({
       canvas.width = Math.round(W * dpr)
       canvas.height = Math.round(H * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      // Keep it covered while the layers are prepared.
+      if (!cutout) {
+        ctx.fillStyle = CREAM_DEEP
+        ctx.fillRect(0, 0, W, H)
+      }
       // The canvas fades out with the picture if the picture has a mask.
-      const mask = getComputedStyle(img).maskImage
-      if (mask && mask !== 'none') {
-        canvas.style.maskImage = mask
-        canvas.style.webkitMaskImage = mask
+      const cssMask = getComputedStyle(img).maskImage
+      if (cssMask && cssMask !== 'none') {
+        canvas.style.maskImage = cssMask
+        canvas.style.webkitMaskImage = cssMask
       }
 
       const layers = await buildLayers(img, W, H, { fill: CREAM_DEEP, line: INK, film: INK, glow: CREAM })
       if (cancelled) return
       img.style.opacity = ''
-      const k = layers?.scale ?? 1
-      /** Copies one rectangle of a layer onto the canvas (or a flat fill if the layers failed). */
-      const paint = (layer: CanvasImageSource | undefined, x: number, y: number, w: number, h: number, flat: string) => {
-        if (layer) ctx.drawImage(layer, x * k, y * k, w * k, h * k, x, y, w, h)
-        else {
-          ctx.fillStyle = flat
-          ctx.fillRect(x, y, w, h)
-        }
+
+      const pixelW = canvas.width
+      const pixelH = canvas.height
+      const offscreen = () => {
+        const c = document.createElement('canvas')
+        c.width = pixelW
+        c.height = pixelH
+        const g = c.getContext('2d')!
+        g.setTransform(dpr, 0, 0, dpr, 0, 0)
+        return { c, g }
       }
 
-      // Grid of tiles, about 56px each.
-      const cols = Math.max(5, Math.min(14, Math.round(W / 56)))
-      const size = W / cols
-      const rows = Math.max(1, Math.round(H / size))
-      const th = H / rows
-      const tiles: Tile[] = []
-      for (let r = 0; r < rows; r++)
-        for (let c = 0; c < cols; c++)
-          tiles.push({
-            x: c * size,
-            y: r * th,
-            w: size,
-            h: th,
-            cx: c * size + size / 2,
-            cy: r * th + th / 2,
-            hitAt: Infinity,
-          })
-
-      // Sweep from a random corner, with jitter so it feels hand-made.
-      const ox = Math.random() < 0.5 ? 0 : W
-      const oy = Math.random() < 0.5 ? 0 : H
-      const queue = tiles
-        .map((t) => ({ t, k: Math.hypot(t.cx - ox, t.cy - oy) + Math.random() * size * 2.5 }))
-        .sort((a, b) => a.k - b.k)
-        .map((e) => e.t)
-
-      const count = Math.max(4, Math.min(9, Math.round(tiles.length / 10)))
-      const travel = Math.max(70, (duration / Math.ceil(tiles.length / count)) * 0.9)
-      const now = performance.now()
-      const edge = () => {
-        const side = Math.floor(Math.random() * 4)
-        const r = Math.random()
-        return side === 0 ? [r * W, -24] : side === 1 ? [W + 24, r * H] : side === 2 ? [r * W, H + 24] : [-24, r * H]
+      // Each layer, full size (a flat fill if the worker could not build them).
+      const fill = (color: string) => {
+        const o = offscreen()
+        o.g.fillStyle = color
+        o.g.fillRect(0, 0, W, H)
+        return o.c
       }
-      const cursors: Cursor[] = Array.from({ length: count }, (_, i) => {
-        const [x, y] = edge()
-        return {
-          label: HELPERS[i % HELPERS.length],
-          x,
-          y,
-          fromX: x,
-          fromY: y,
-          toX: x,
-          toY: y,
-          start: now + TRACE + i * 40,
-          travel,
-          tile: null,
-          leaving: false,
-        }
-      })
+      const sized = (src: CanvasImageSource | undefined, fallback: string) => {
+        if (!src) return fill(fallback)
+        const o = offscreen()
+        o.g.drawImage(src, 0, 0, W, H)
+        return o.c
+      }
+      const plain = sized(layers?.plain, CREAM_DEEP)
+      const sketch = sized(layers?.blueprint, CREAM_DEEP)
+      const xray = sized(layers?.xray, INK)
+      // Tones: the photo at a tiny size, scaled back up: soft blocks of colour.
+      const tones = (() => {
+        const tiny = document.createElement('canvas')
+        tiny.width = Math.max(4, Math.round(W / 18))
+        tiny.height = Math.max(4, Math.round(H / 18))
+        const t = tiny.getContext('2d')!
+        drawCover(t, img, tiny.width, tiny.height)
+        const o = offscreen()
+        o.g.imageSmoothingQuality = 'high'
+        o.g.drawImage(tiny, 0, 0, W, H)
+        return o.c
+      })()
 
-      // Each cursor takes the nearest of the next few tiles in the sweep.
-      const assign = (c: Cursor, t: number) => {
-        c.fromX = c.x
-        c.fromY = c.y
-        c.start = t
-        if (!queue.length) {
-          const [x, y] = edge()
-          c.toX = x
-          c.toY = y
-          c.tile = null
-          c.leaving = true
-          c.travel = 420
+      // The spread: a low-res field of "when this spot gets painted", 0..1,
+      // from a random corner with soft, organic variation.
+      const mw = Math.max(18, Math.round(W / 9))
+      const mh = Math.max(12, Math.round(H / 9))
+      const ox = Math.random() < 0.5 ? 0 : mw
+      const oy = Math.random() < 0.5 ? 0 : mh
+      const far = Math.hypot(mw, mh)
+      const coarse = noiseField(mw, mh, Math.max(mw, mh) / 3)
+      const fine = noiseField(mw, mh, Math.max(mw, mh) / 9)
+      const field = new Float32Array(mw * mh)
+      let lo = Infinity
+      let hi = -Infinity
+      for (let y = 0; y < mh; y++)
+        for (let x = 0; x < mw; x++) {
+          const v = 0.6 * (Math.hypot(x - ox, y - oy) / far) + 0.28 * coarse(x, y) + 0.12 * fine(x, y)
+          field[y * mw + x] = v
+          if (v < lo) lo = v
+          if (v > hi) hi = v
+        }
+      for (let i = 0; i < field.length; i++) field[i] = (field[i] - lo) / (hi - lo || 1)
+
+      const maskCanvas = document.createElement('canvas')
+      maskCanvas.width = mw
+      maskCanvas.height = mh
+      const mctx = maskCanvas.getContext('2d')!
+      const maskData = mctx.createImageData(mw, mh)
+      /** Paints the field as a mask: where the front has passed is solid. */
+      const mask = (p: number) => {
+        const reach = p * (1 + SOFT)
+        const d = maskData.data
+        for (let i = 0; i < field.length; i++) d[i * 4 + 3] = clamp01((reach - field[i]) / SOFT) * 255
+        mctx.putImageData(maskData, 0, 0)
+        return maskCanvas
+      }
+      const work = offscreen()
+      /** Draws `layer` onto the main canvas only where the front has reached. */
+      const spread = (layer: HTMLCanvasElement, p: number) => {
+        if (p <= 0) return
+        if (p >= 1) {
+          ctx.drawImage(layer, 0, 0, W, H)
           return
         }
-        const nearby = queue.slice(0, 6)
-        let best = 0
-        let bestD = Infinity
-        nearby.forEach((tile, i) => {
-          const d = Math.hypot(tile.cx - c.x, tile.cy - c.y)
-          if (d < bestD) {
-            bestD = d
-            best = i
-          }
-        })
-        const [tile] = queue.splice(best, 1)
-        c.tile = tile
-        c.toX = tile.cx + (Math.random() - 0.5) * size * 0.4
-        c.toY = tile.cy + (Math.random() - 0.5) * th * 0.4
-        c.travel = c.leaving ? 420 : travel * (0.8 + Math.random() * 0.4)
+        work.g.globalCompositeOperation = 'copy'
+        work.g.drawImage(layer, 0, 0, W, H)
+        work.g.globalCompositeOperation = 'destination-in'
+        work.g.imageSmoothingEnabled = true
+        work.g.drawImage(mask(p), 0, 0, W, H)
+        work.g.globalCompositeOperation = 'source-over'
+        ctx.drawImage(work.c, 0, 0, W, H)
       }
-      cursors.forEach((c) => assign(c, c.start))
 
-      // Each cursor (arrow + name tag) is drawn once into a small sprite;
-      // every frame then just stamps the sprites (no text layout per frame).
+      // A few cursors working along the edge of the paint.
+      const order = Array.from(field.keys()).sort((a, b) => field[a] - field[b])
       const sprites = new Map<string, { canvas: HTMLCanvasElement; w: number; h: number }>()
       const sprite = (label: string) => {
         let s = sprites.get(label)
@@ -243,131 +271,89 @@ export function SwarmImage({
         c.height = h * dpr
         g.scale(dpr, dpr)
         g.translate(1, 1)
-        drawCursorShape(g, label)
+        g.beginPath()
+        g.moveTo(0, 0)
+        g.lineTo(0, 15)
+        g.lineTo(4, 11.4)
+        g.lineTo(7, 17.6)
+        g.lineTo(9.6, 16.4)
+        g.lineTo(6.7, 10.4)
+        g.lineTo(11.6, 10.4)
+        g.closePath()
+        g.fillStyle = INK
+        g.strokeStyle = CREAM
+        g.lineWidth = 1.25
+        g.lineJoin = 'round'
+        g.fill()
+        g.stroke()
+        g.font = '500 10px "Martian Mono Variable", ui-monospace, monospace'
+        const tw = g.measureText(label).width
+        g.beginPath()
+        g.roundRect(10, 17, tw + 12, 17, 3)
+        g.fill()
+        g.fillStyle = CREAM
+        g.fillText(label, 16, 29)
         s = { canvas: c, w, h }
         sprites.set(label, s)
         return s
       }
-      const drawCursor = (c: Cursor) => {
-        const s = sprite(c.label)
-        ctx.drawImage(s.canvas, c.x - 1, c.y - 1, s.w, s.h)
-      }
+      const first = Math.floor(Math.random() * HELPERS.length)
+      const cursors = [0, 1, 2].map((i) => ({
+        label: HELPERS[(first + i) % HELPERS.length],
+        x: ox === 0 ? -20 : W + 20,
+        y: oy === 0 ? -20 : H + 20,
+        // Each works a different stretch of the front.
+        lane: (i - 1) * 0.12,
+        wobble: Math.random() * 1000,
+      }))
 
-      const drawCursorShape = (ctx: CanvasRenderingContext2D, label: string) => {
-        ctx.beginPath()
-        ctx.moveTo(0, 0)
-        ctx.lineTo(0, 15)
-        ctx.lineTo(4, 11.4)
-        ctx.lineTo(7, 17.6)
-        ctx.lineTo(9.6, 16.4)
-        ctx.lineTo(6.7, 10.4)
-        ctx.lineTo(11.6, 10.4)
-        ctx.closePath()
-        ctx.fillStyle = INK
-        ctx.strokeStyle = CREAM
-        ctx.lineWidth = 1.25
-        ctx.lineJoin = 'round'
-        ctx.fill()
-        ctx.stroke()
-        ctx.font = '500 10px "Martian Mono Variable", ui-monospace, monospace'
-        const text = label
-        const tw = ctx.measureText(text).width
-        ctx.fillStyle = INK
-        ctx.beginPath()
-        ctx.roundRect(10, 17, tw + 12, 17, 3)
-        ctx.fill()
-        ctx.fillStyle = CREAM
-        ctx.fillText(text, 16, 29)
-      }
-
-      /** Keeps everything drawn so far inside a cut-out's silhouette. */
-      const masked = (shape: CanvasImageSource) => {
-        ctx.globalCompositeOperation = 'destination-in'
-        ctx.drawImage(shape, 0, 0, W, H)
-        ctx.globalCompositeOperation = 'source-over'
-      }
+      const T = Math.max(1050, Math.min(1500, duration * 0.8))
+      const start = performance.now()
+      const at = ([a, b]: readonly [number, number], t: number) => easeInOut(clamp01((t - a) / (b - a)))
 
       const frame = () => {
         if (cancelled) return
-        // One clock for everything (rAF timestamps can lag performance.now).
-        const t = performance.now()
+        const t = (performance.now() - start) / T
+        ctx.globalCompositeOperation = 'source-over'
         ctx.clearRect(0, 0, W, H)
 
-        const since = t - now
-
-        // 1. The trace: a scan line sweeps down, leaving the structure behind it.
-        if (since < TRACE) {
-          const scanY = H * easeOut(since / TRACE)
-          paint(layers?.plain, 0, 0, W, H, CREAM_DEEP)
-          paint(layers?.blueprint, 0, 0, W, scanY, CREAM_DEEP)
-          ctx.globalAlpha = 0.55
-          ctx.fillStyle = INK
-          ctx.fillRect(0, scanY - 0.75, W, 1.5)
-          ctx.globalAlpha = 1
-          if (layers?.cutout) masked(layers.plain)
-          raf = requestAnimationFrame(frame)
-          return
+        ctx.drawImage(plain, 0, 0, W, H)
+        spread(sketch, at(STAGES.sketch, t))
+        spread(xray, at(STAGES.xray, t))
+        spread(tones, at(STAGES.tones, t))
+        // Detail: rub the canvas away where the front has passed, so the
+        // real photo shows through.
+        const pd = at(STAGES.detail, t)
+        if (pd > 0) {
+          ctx.globalCompositeOperation = 'destination-out'
+          if (pd >= 1) ctx.fillRect(0, 0, W, H)
+          else ctx.drawImage(mask(pd), 0, 0, W, H)
+          ctx.globalCompositeOperation = 'source-over'
+        }
+        // A cut-out stays inside its silhouette.
+        if (layers?.cutout) {
+          ctx.globalCompositeOperation = 'destination-in'
+          ctx.drawImage(plain, 0, 0, W, H)
+          ctx.globalCompositeOperation = 'source-over'
         }
 
-        // 2. The build: blueprint tiles, flashing to X-ray when a cursor hits.
-        let covered = 0
-        for (const tile of tiles) {
-          const x = tile.x - 0.5
-          const y = tile.y - 0.5
-          const w = tile.w + 1
-          const h = tile.h + 1
-          if (tile.hitAt === Infinity) {
-            covered++
-            paint(layers?.blueprint, x, y, w, h, CREAM_DEEP)
-            ctx.globalAlpha = 0.08
-            ctx.strokeStyle = INK
-            ctx.lineWidth = 1
-            ctx.strokeRect(tile.x + 0.5, tile.y + 0.5, tile.w - 1, tile.h - 1)
-            ctx.globalAlpha = 1
-            continue
-          }
-          const dt = t - tile.hitAt
-          if (dt >= XRAY + FADE) continue
-          covered++
-          ctx.globalAlpha = dt < XRAY ? 1 : 1 - (dt - XRAY) / FADE
-          paint(layers?.xray, x, y, w, h, INK)
-          if (dt < XRAY) {
-            // A scan line runs down the tile while it is X-rayed.
-            const sy = tile.y + tile.h * (dt / XRAY)
-            ctx.globalAlpha = 0.85
-            ctx.fillStyle = CREAM
-            ctx.fillRect(tile.x, sy - 0.5, tile.w, 1)
-            // The click ring where the cursor landed.
-            ctx.globalAlpha = 1 - dt / XRAY
-            ctx.strokeStyle = CREAM
-            ctx.beginPath()
-            ctx.arc(tile.cx, tile.cy, 4 + (dt / XRAY) * 14, 0, Math.PI * 2)
-            ctx.stroke()
-          }
-          ctx.globalAlpha = 1
-        }
-        if (layers?.cutout) masked(layers.plain)
-
-        let active = 0
+        // Cursors: follow the leading front, then leave at the end.
+        const front = clamp01(t * 1.05)
+        const leave = smooth(clamp01((t - 0.86) / 0.14))
+        ctx.globalAlpha = 1 - leave
         for (const c of cursors) {
-          const p = Math.max(0, Math.min(1, (t - c.start) / c.travel))
-          const e = easeInOut(p)
-          c.x = c.fromX + (c.toX - c.fromX) * e
-          c.y = c.fromY + (c.toY - c.fromY) * e
-          if (p >= 1) {
-            if (c.tile) {
-              c.tile.hitAt = t
-              c.tile = null
-              assign(c, t + 30)
-            } else if (!c.leaving) {
-              assign(c, t)
-            }
-          }
-          if (!(c.leaving && p >= 1)) active++
-          drawCursor(c)
+          const k = Math.min(order.length - 1, Math.max(0, Math.round((clamp01(front + c.lane * (1 - front))) * (order.length - 1))))
+          const cell = order[k]
+          const tx = ((cell % mw) + 0.5) * (W / mw) + Math.sin((performance.now() + c.wobble) / 160) * 6
+          const ty = (Math.floor(cell / mw) + 0.5) * (H / mh) + Math.cos((performance.now() + c.wobble) / 190) * 6
+          c.x += (tx - c.x) * 0.16
+          c.y += (ty - c.y) * 0.16
+          const s = sprite(c.label)
+          ctx.drawImage(s.canvas, c.x - 1, c.y - 1, s.w, s.h)
         }
+        ctx.globalAlpha = 1
 
-        if (covered === 0 && active === 0) {
+        if (t >= 1.02) {
           setDone(true)
           return
         }
@@ -383,7 +369,7 @@ export function SwarmImage({
       cancelled = true
       cancelAnimationFrame(raf)
     }
-  }, [inView, done, duration])
+  }, [inView, done, duration, cutout])
 
   return (
     <div
