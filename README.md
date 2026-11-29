@@ -30,6 +30,16 @@ Personal portfolio of **Niel Adrian Garig**, full-stack developer from Bohol, Ph
   corner and falls asleep, Zzz and all. Perches are plain HTML attributes:
   `data-say="…"` (her line) and optional `data-perch="text|center|start"`.
   Logic in `src/lib/guide.ts`, sprite in `src/components/Bird.tsx`.
+- **Pinboard** (`#/board`). An endless board with Niel's pinned photo in the
+  middle where visitors leave sticky notes: name (required), message, a paper
+  colour, then a click to pin it anywhere. Notes show the author and date,
+  update live for everyone (new notes, moves, removals), and the status line
+  shows who is on the board and who is writing. No accounts: posting returns a
+  token kept in the poster's browser, which lets them move or take down their
+  own notes (nobody can edit). An admin code, typed into the name field,
+  unlocks moderation; only its bcrypt hash lives in the database. All writes go
+  through `board_*` functions with validation and rate limits
+  (`supabase/migrations/`).
 - **Text comes into focus** word by word as it scrolls into view.
 - **Images are built by a swarm of cursors** that reveal them tile by tile.
 - Everything respects `prefers-reduced-motion`.
