@@ -39,7 +39,17 @@ const CURSOR_REST_MS = 7000
 const cursorRadius = () => clamp(window.innerWidth * 0.22, 220, 340)
 const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
-export const INTRO = "Hi, I'm Pako! I'll show you around. Follow me."
+/** Hello, by the visitor's own clock. */
+function greeting() {
+  const h = new Date().getHours()
+  if (h >= 5 && h < 12) return 'Good morning!'
+  if (h >= 12 && h < 18) return 'Good afternoon!'
+  if (h >= 18 && h < 22) return 'Good evening!'
+  return 'Up late, huh?'
+}
+
+const intro = () => `${greeting()} I'm Pako. I'll show you around. Follow me.`
+const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]
 
 const ON_SWITCH: Record<Section, string> = {
   home: 'Back to the start!',
@@ -51,16 +61,34 @@ const ON_SWITCH: Record<Section, string> = {
 
 const SLEEP_TALK = ['Zzz… five more minutes.', 'Mmh… it is night. Flip the moon to wake me.', 'Zzz…']
 
-const POKES = [
-  'Bzzz! That tickles.',
+/*
+ * Clicking Pako. The first few clicks are a polite introduction; keep going
+ * and she gets more and more dramatic about it. She calms down after a while.
+ */
+const INTRODUCTIONS = [
+  "Hi! I'm Pako, Niel's hummingbird. I'm the tour guide here.",
+  'I live in that nest down in the corner. Rent is free.',
   'My wings beat about 50 times a second. Show-off, I know.',
-  'Niel is in Bohol right now. Probably coding.',
   "Psst. The orange button is the one he's hoping you click.",
-  'Try the Work page. I perch on every project.',
-  'I can hover in one spot. Watch the next landing.',
 ]
+const ANNOYED = [
+  'Ouch! That hurts!',
+  'Hey! Personal space, please.',
+  "I know I'm cute, but please don't touch me.",
+  'Excuse me?! I have feathers, you know.',
+  'Okay, I felt that one.',
+]
+const FURIOUS = [
+  "That's it. I'm telling Niel.",
+  'I am a professional. Professionals do not get poked.',
+  "Do you click everything you see? Don't answer that.",
+  'Fine. FINE. Click me all you want. See if I care. (I care.)',
+]
+/** Clicks closer together than this count as pestering. */
+const PESTER_WINDOW_MS = 9000
 
-type Act = 'blink' | 'look' | 'preen' | 'tail' | 'buzz' | 'turn'
+
+type Act = 'blink' | 'look' | 'preen' | 'tail' | 'buzz' | 'turn' | 'ruffle'
 const ACTS: [Act, number, number][] = [
   // [behavior, weight, duration in ms]
   ['blink', 5, 160],
@@ -70,7 +98,7 @@ const ACTS: [Act, number, number][] = [
   ['buzz', 1, 650],
   ['turn', 1, 700],
 ]
-const ACT_CLASSES = ['act-blink', 'act-look', 'act-preen', 'act-tail', 'act-buzz', 'act-turn']
+const ACT_CLASSES = ['act-blink', 'act-look', 'act-preen', 'act-tail', 'act-buzz', 'act-turn', 'act-ruffle']
 
 const isPoint = (s: Spot): s is Point => !(s instanceof HTMLElement)
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
@@ -223,6 +251,9 @@ export class GuideController {
   /** True until her first flight: the page has only just opened. */
   private fresh = true
   private sleepTimer = 0
+  private pokes = 0
+  private lastPoke = -Infinity
+  private introIndex = 0
   /** The mouse (never touch), and when it last moved. Null until it moves. */
   private cursor: Point | null = null
   private lastMove = 0
@@ -270,7 +301,7 @@ export class GuideController {
     if (this.night) return // asleep in the nest; the page can change without her
 
     if (first) {
-      this.startTimer = window.setTimeout(() => this.tour(INTRO, true), 1200)
+      this.startTimer = window.setTimeout(() => this.tour(intro(), true), 1200)
       return
     }
     const nav = this.navSpot()
@@ -286,11 +317,31 @@ export class GuideController {
     if (this.asleep) {
       // A sleepy mumble; she does not get up.
       this.act('tail', 500)
-      this.say(SLEEP_TALK[Math.floor(Math.random() * SLEEP_TALK.length)])
+      this.say(pick(SLEEP_TALK))
       return
     }
-    this.act('buzz', 650)
-    this.say(POKES[Math.floor(Math.random() * POKES.length)])
+    // Her reaction plays out before any idle fidgeting resumes.
+    this.startIdle()
+    const now = performance.now()
+    this.pokes = now - this.lastPoke < PESTER_WINDOW_MS ? this.pokes + 1 : 0
+    this.lastPoke = now
+    if (this.pokes < 2) {
+      // Polite: a little buzz and something about herself.
+      this.act('buzz', 650)
+      this.say(INTRODUCTIONS[this.introIndex++ % INTRODUCTIONS.length])
+    } else if (this.pokes < 6) {
+      this.act('ruffle', 600)
+      this.say(pick(ANNOYED))
+    } else {
+      this.act('ruffle', 600)
+      this.say(pick(FURIOUS))
+      // Had enough: off she goes for a bit.
+      if (this.pokes >= 8) {
+        this.pokes = 0
+        this.scheduleNext(1400)
+        return
+      }
+    }
     this.scheduleNext(9000)
   }
 
@@ -340,7 +391,7 @@ export class GuideController {
     this.bird.classList.remove('is-sleeping')
     this.zzz.classList.remove('is-shown')
     this.act('buzz', 650)
-    this.say(this.introduced ? 'Good morning!' : INTRO)
+    this.say(this.introduced ? 'Good morning! I slept like a log.' : intro())
     this.introduced = true
     this.startIdle()
     this.scheduleNext(2600)
@@ -410,7 +461,7 @@ export class GuideController {
   /** Flies to the next thing worth seeing, or rests if there is nothing new. */
   private tour(line?: string, mustMove = false) {
     if (this.night) return
-    if (line === INTRO) this.introduced = true
+    if (mustMove && line) this.introduced = true
     const next = this.choose(mustMove)
     if (next) {
       // Something new gets her line; a hop back to the reader is quiet.
