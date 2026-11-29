@@ -28,8 +28,8 @@ export function Home() {
             I build software people use every day.
           </Reveal>
           <Reveal delay={450} className="mt-6 max-w-[32rem] text-lg leading-relaxed text-ink-soft text-pretty">
-            A queue for a campus, surveys for farmers, a till for a pharmacy: what I make ends up in real
-            hands, here in Bohol, Philippines.
+            Stock for small shops, a queue for a campus, surveys for farmers, a till for a pharmacy: what I
+            make ends up in real hands, here in Bohol, Philippines.
           </Reveal>
         </div>
 
