@@ -6,7 +6,7 @@ export function Footer() {
   return (
     <footer className="label mt-28 flex max-w-[46rem] flex-wrap items-center justify-between gap-4 border-t border-ink/15 pt-6">
       <p>
-        © {YEAR} {profile.name} · Made in Bohol
+        © {YEAR} {profile.name}
       </p>
       <button
         type="button"
