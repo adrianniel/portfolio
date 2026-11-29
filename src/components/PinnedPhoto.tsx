@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { useWindSway } from '../lib/wind'
 import { SwarmImage } from './SwarmImage'
 
 /**
@@ -7,10 +8,12 @@ import { SwarmImage } from './SwarmImage'
  * from the pin, so it can swing around it (see useWindSway).
  */
 export function PinnedPhoto({ className = '' }: { className?: string }) {
+  const root = useRef<HTMLElement>(null)
   const swing = useRef<HTMLDivElement>(null)
+  useWindSway(root, swing)
 
   return (
-    <figure data-flyby className={`pinned ${className}`}>
+    <figure ref={root} data-flyby className={`pinned ${className}`}>
       <div ref={swing} className="pinned-swing">
         <div className="pinned-print">
           <SwarmImage
