@@ -163,6 +163,11 @@
  * and the flight state are set by script; every movement of her body is CSS.
  * ------------------------------------------------------------------------ */
 @layer components {
+  /* Hidden until her controller has put her in the nest. */
+  .guide-bird:not(.is-ready) {
+    visibility: hidden;
+  }
+
   .guide-bird {
     color: var(--color-ink);
     position: absolute;

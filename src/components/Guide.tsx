@@ -22,12 +22,30 @@ export function Guide({ section, routeKey }: { section: Section; routeKey: strin
   const guide = useRef<GuideController | null>(null)
   const dark = useDark()
 
+  // The latest route and theme, for when the controller starts.
+  const latest = useRef({ section, dark })
   useEffect(() => {
-    if (!client || !bird.current || !bubble.current || !homeBack.current || !homeFront.current || !zzz.current) return
-    const g = new GuideController(bird.current, bubble.current, [homeBack.current, homeFront.current], zzz.current)
-    guide.current = g
+    latest.current = { section, dark }
+  }, [section, dark])
+
+  // Start Pako once the browser is idle after loading, so measuring the page
+  // for her never lands in the middle of the first render.
+  useEffect(() => {
+    if (!client) return
+    let g: GuideController | null = null
+    const start = () => {
+      if (!bird.current || !bubble.current || !homeBack.current || !homeFront.current || !zzz.current) return
+      g = new GuideController(bird.current, bubble.current, [homeBack.current, homeFront.current], zzz.current)
+      guide.current = g
+      g.setNight(latest.current.dark)
+      g.routeChanged(latest.current.section)
+    }
+    const idle = 'requestIdleCallback' in window
+    const id = idle ? window.requestIdleCallback(start, { timeout: 1200 }) : window.setTimeout(start, 400)
     return () => {
-      g.destroy()
+      if (idle) window.cancelIdleCallback(id)
+      else window.clearTimeout(id)
+      g?.destroy()
       guide.current = null
     }
   }, [client])

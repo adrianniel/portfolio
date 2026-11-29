@@ -287,6 +287,9 @@ export class GuideController {
   private followTimer = 0
   private restTimer = 0
   private landedAt = 0
+  /** The page scroll, kept from scroll events: reading it mid-frame forces a layout. */
+  private sx = window.scrollX
+  private sy = window.scrollY
   /** Set on a page switch: her next stop is in the new view. */
   private entering = false
 
@@ -304,6 +307,7 @@ export class GuideController {
     this.setFace(-1)
     this.bird.classList.add('is-nesting')
     this.place(this.pos)
+    this.bird.classList.add('is-ready')
     window.addEventListener('scroll', this.onScroll, { passive: true })
     window.addEventListener('resize', this.onScroll)
     window.addEventListener('pointermove', this.onPointerMove, { passive: true })
@@ -717,12 +721,15 @@ export class GuideController {
   private measure(spot: Spot): Fix {
     const p = this.anchor(spot)
     const fixed = isPoint(spot) || spot.closest('aside, .guide-home') !== null
-    return fixed ? { ...p, fixed } : { x: p.x + window.scrollX, y: p.y + window.scrollY, fixed }
+    // Measuring reads layout anyway, so refresh the cached scroll here too.
+    this.sx = window.scrollX
+    this.sy = window.scrollY
+    return fixed ? { ...p, fixed } : { x: p.x + this.sx, y: p.y + this.sy, fixed }
   }
 
   /** Where a measured perch is on screen right now. Cheap: no layout. */
   private onScreen(f: Fix): Point {
-    return f.fixed ? { x: f.x, y: f.y } : { x: f.x - window.scrollX, y: f.y - window.scrollY }
+    return f.fixed ? { x: f.x, y: f.y } : { x: f.x - this.sx, y: f.y - this.sy }
   }
 
   private visible(p: Point) {
@@ -1001,6 +1008,8 @@ export class GuideController {
   // --- scrolling -----------------------------------------------------------------
 
   private onScroll = () => {
+    this.sx = window.scrollX
+    this.sy = window.scrollY
     // Same frame as the scroll (no rAF hop): bird and bubble never trail the page.
     if (!this.flight && this.perch) this.place(this.onScreen(this.perch))
     clearTimeout(this.settleTimer)
