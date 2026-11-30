@@ -46,10 +46,10 @@ export const images = {
     "base": "img/projects/iqueue",
     "widths": [
       720,
-      1024
+      1440
     ],
-    "width": 1024,
-    "height": 640
+    "width": 2000,
+    "height": 1250
   },
   "projects/lisa": {
     "base": "img/projects/lisa",
