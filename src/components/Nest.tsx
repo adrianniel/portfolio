@@ -1,9 +1,11 @@
 /*
- * Pako's home: an ink branch growing in from the right edge of the screen,
+ * Pako's home: an ink branch growing in from the left edge of the screen
+ * (drawn growing from the right, mirrored by CSS),
  * with a small nest on it. It is drawn in two layers so she can sit *inside*
  * the nest: the branch and the back wall go behind her, the front of the
  * bowl goes in front of her. Both layers are 130×64 and share one viewBox.
- * Her feet go at (62, 37), marked by the data-home-perch span.
+ * Her feet go at (62, 37) in the drawing, (67, 37) once mirrored, marked by
+ * the data-home-perch span.
  */
 
 // Drawn in currentColor: the ink of whichever theme is on.

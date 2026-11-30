@@ -71,7 +71,7 @@ const SLEEP_TALK = ['Zzz… five more minutes.', 'Mmh… it is night. Flip the m
  */
 const INTRODUCTIONS = [
   "Hi! I'm Pako, Niel's pet. I'm the tour guide here.",
-  'I live in that nest down in the corner. Rent is free.',
+  'My nest comes out at night, down in the corner. Rent is free.',
   'My wings beat about 50 times a second. Show-off, I know.',
   "Psst. The orange button is the one he's hoping you click.",
 ]
@@ -263,6 +263,9 @@ export class GuideController {
   private readonly bubble: HTMLElement
   private readonly homes: HTMLElement[]
   private readonly home: HTMLElement
+  /** Just off the lower-left edge: where she goes while her nest is put away (daytime). */
+  private readonly away: HTMLElement
+  private nestOut = false
   private readonly zzz: HTMLElement
   private night = false
   private asleep = false
@@ -300,12 +303,13 @@ export class GuideController {
     this.homes = homes
     this.zzz = zzz
     this.home = homes[0].querySelector<HTMLElement>('[data-home-perch]') ?? homes[0]
+    this.away = document.querySelector<HTMLElement>('[data-away-perch]') ?? this.home
     this.reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     // She starts the visit at home, in her nest on the branch.
     this.spot = this.home
     this.perch = this.measure(this.home)
     this.pos = this.onScreen(this.perch)
-    this.setFace(-1)
+    this.setFace(1)
     this.bird.classList.add('is-nesting')
     this.place(this.pos)
     this.bird.classList.add('is-ready')
@@ -398,6 +402,31 @@ export class GuideController {
    * nest (quietly, if the page simply opened at night); at sunrise she wakes,
    * stretches her wings and carries on with the tour.
    */
+  /** Where she rests: her nest while it is out, otherwise just out of sight. */
+  private get rest(): HTMLElement {
+    return this.nestOut ? this.home : this.away
+  }
+
+  /**
+   * Her nest comes out at night (or in dark mode) and is put away by day.
+   * If it goes while she is sitting in it, she leaves too.
+   */
+  setNest(out: boolean) {
+    if (out === this.nestOut) return
+    this.nestOut = out
+    for (const el of this.homes) el.classList.toggle('is-out', out)
+    if (out || this.spot !== this.home || this.flight) return
+    if (this.fresh) {
+      // The page just opened in daylight: she starts out of sight.
+      this.spot = this.away
+      this.perch = this.measure(this.away)
+      this.bird.classList.remove('is-nesting')
+      this.place(this.onScreen(this.perch))
+      return
+    }
+    this.fly(this.away, '', 9000)
+  }
+
   setNight(night: boolean) {
     // Opening the page at night: she is already asleep, no goodnight.
     const quiet = this.fresh
@@ -416,7 +445,10 @@ export class GuideController {
           this.say('Goodnight!')
           this.sleepTimer = window.setTimeout(() => this.fallAsleep(), 1600)
         }
-      } else this.fly(this.home, 'Time to sleep. Goodnight!', 0)
+      } else {
+        this.setNest(true)
+        this.fly(this.home, 'Time to sleep. Goodnight!', 0)
+      }
       return
     }
     this.wake()
@@ -522,8 +554,13 @@ export class GuideController {
       this.scheduleNext(9000)
       return
     }
-    // Nothing on screen to sit on: go home to the nest and wait there.
-    this.fly(this.home, '', 9000)
+    // Nothing on screen to sit on: go home to the nest (or, by day, out of
+    // sight) and wait there.
+    if (this.spot === this.away && !this.flight) {
+      this.scheduleNext(9000)
+      return
+    }
+    this.fly(this.rest, '', 9000)
   }
 
   // --- being picked up ------------------------------------------------------------
@@ -644,7 +681,8 @@ export class GuideController {
     clearTimeout(this.nextTimer)
     this.nextTimer = window.setTimeout(() => {
       if (this.held) return
-      if (back && (back === this.home || !(back instanceof HTMLElement) || back.isConnected)) this.fly(back, '', 8500)
+      if (back && (back === this.home || back === this.away || !(back instanceof HTMLElement) || back.isConnected))
+        this.fly(back === this.home ? this.rest : back, '', 8500)
       else this.tour(undefined, true)
     }, 1300)
   }
@@ -743,7 +781,7 @@ export class GuideController {
   /** Measures a perch once (layout reads happen here, not every frame). */
   private measure(spot: Spot): Fix {
     const p = this.anchor(spot)
-    const fixed = isPoint(spot) || spot.closest('aside, .guide-home') !== null
+    const fixed = isPoint(spot) || spot.closest('aside, .guide-home, [data-away-perch]') !== null
     // Measuring reads layout anyway, so refresh the cached scroll here too.
     this.sx = window.scrollX
     this.sy = window.scrollY

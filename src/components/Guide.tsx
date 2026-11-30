@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { GuideController } from '../lib/guide'
 import { useDark } from '../lib/theme'
 import type { Section } from '../lib/router'
@@ -6,6 +6,12 @@ import { Bird } from './Bird'
 import { NestBack, NestFront } from './Nest'
 
 const noop = () => () => {}
+
+/** Evening and night, by the visitor's own clock. */
+const lateHour = () => {
+  const h = new Date().getHours()
+  return h >= 18 || h < 6
+}
 
 /**
  * Pako, the guide hummingbird, and her nest. Purely decorative (aria-hidden):
@@ -21,12 +27,19 @@ export function Guide({ section, routeKey }: { section: Section; routeKey: strin
   const zzz = useRef<HTMLDivElement>(null)
   const guide = useRef<GuideController | null>(null)
   const dark = useDark()
+  const [late, setLate] = useState(lateHour)
+  // Check the clock now and then, so the nest comes out when evening falls.
+  useEffect(() => {
+    const id = window.setInterval(() => setLate(lateHour()), 60_000)
+    return () => window.clearInterval(id)
+  }, [])
+  const nestOut = dark || late
 
   // The latest route and theme, for when the controller starts.
-  const latest = useRef({ section, dark })
+  const latest = useRef({ section, dark, nestOut })
   useEffect(() => {
-    latest.current = { section, dark }
-  }, [section, dark])
+    latest.current = { section, dark, nestOut }
+  }, [section, dark, nestOut])
 
   // Start Pako once the browser is idle after loading, so measuring the page
   // for her never lands in the middle of the first render.
@@ -37,6 +50,7 @@ export function Guide({ section, routeKey }: { section: Section; routeKey: strin
       if (!bird.current || !bubble.current || !homeBack.current || !homeFront.current || !zzz.current) return
       g = new GuideController(bird.current, bubble.current, [homeBack.current, homeFront.current], zzz.current)
       guide.current = g
+      g.setNest(latest.current.nestOut)
       g.setNight(latest.current.dark)
       g.routeChanged(latest.current.section)
     }
@@ -56,8 +70,9 @@ export function Guide({ section, routeKey }: { section: Section; routeKey: strin
 
   // Night mode: she goes home and sleeps; day: she wakes up.
   useEffect(() => {
+    guide.current?.setNest(nestOut)
     guide.current?.setNight(dark)
-  }, [client, dark])
+  }, [client, dark, nestOut])
 
   if (!client) return null
 
@@ -66,7 +81,7 @@ export function Guide({ section, routeKey }: { section: Section; routeKey: strin
       <div ref={homeBack} className="guide-home">
         <NestBack />
         {/* Where her feet go when she is home. */}
-        <span data-home-perch className="absolute top-[37px] left-[62px] size-px" />
+        <span data-home-perch className="absolute top-[37px] left-[67px] size-px" />
       </div>
       <button
         ref={bird}
@@ -85,6 +100,8 @@ export function Guide({ section, routeKey }: { section: Section; routeKey: strin
         <span>z</span>
         <span>Z</span>
       </div>
+      {/* By day, with the nest put away, she waits just past the lower-left edge. */}
+      <span data-away-perch className="absolute bottom-24 -left-12 size-px" />
       <div ref={bubble} className="guide-bubble" />
       {/* The little impact mark when she pecks the hand holding her. */}
       <svg className="guide-peck" viewBox="-10 -10 20 20" width="20" height="20">
