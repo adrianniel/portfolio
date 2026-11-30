@@ -26,7 +26,7 @@ export function Home() {
             stagger={50}
             className="font-display mt-8 max-w-[30rem] text-[clamp(1.6rem,3.6vw,2.25rem)] leading-[1.05] tracking-[-0.01em] text-balance"
           >
-            I love solving problems by building software, and exploring new technologies.
+            I enjoy figuring things out, solving problems, and turning ideas into something real.
           </Reveal>
           <FeaturedProjects className="mt-10 max-w-[32rem]" />
         </div>
