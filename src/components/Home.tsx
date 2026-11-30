@@ -2,6 +2,7 @@ import { projects } from '../data/content'
 import { to } from '../lib/router'
 import { Reveal } from './Reveal'
 import { PinnedPhoto } from './PinnedPhoto'
+import { FeaturedProjects } from './FeaturedProjects'
 
 export function Home() {
   const live = projects.filter((p) => p.status === 'Live').length
@@ -25,12 +26,9 @@ export function Home() {
             stagger={50}
             className="font-display mt-8 max-w-[30rem] text-[clamp(1.6rem,3.6vw,2.25rem)] leading-[1.05] tracking-[-0.01em] text-balance"
           >
-            I build software people use every day.
+            I love solving problems by building software, and exploring new technologies.
           </Reveal>
-          <Reveal delay={450} className="mt-6 max-w-[32rem] text-lg leading-relaxed text-ink-soft text-pretty">
-            Stock for small shops, a queue for a campus, surveys for farmers, a till for a pharmacy: what I
-            make ends up in real hands, here in Bohol, Philippines.
-          </Reveal>
+          <FeaturedProjects className="mt-10 max-w-[32rem]" />
         </div>
 
         <PinnedPhoto className="mx-auto w-52 sm:mt-8 sm:w-full xl:-translate-x-14" />

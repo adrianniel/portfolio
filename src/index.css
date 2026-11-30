@@ -1305,3 +1305,48 @@
   stroke: var(--color-ink);
   stroke-width: 1.25;
 }
+
+/* ---------- Featured projects on the home page ---------- */
+.feat-fill {
+  transform-origin: left;
+  scale: 0 1;
+}
+.feat-fill.is-past {
+  scale: 1 1;
+}
+.feat-fill.is-active {
+  animation: feat-fill linear forwards;
+}
+@keyframes feat-fill {
+  from { scale: 0 1; }
+  to { scale: 1 1; }
+}
+.feat-item {
+  opacity: 0;
+  translate: 0 0.4rem;
+  filter: blur(6px);
+  visibility: hidden;
+  transition:
+    opacity 0.35s ease-out,
+    translate 0.35s ease-out,
+    filter 0.35s ease-out,
+    visibility 0s linear 0.35s;
+}
+.feat-item.is-active {
+  opacity: 1;
+  translate: 0 0;
+  filter: blur(0);
+  visibility: visible;
+  transition:
+    opacity 0.7s var(--ease-out-expo) 0.15s,
+    translate 0.7s var(--ease-out-expo) 0.15s,
+    filter 0.7s var(--ease-out-expo) 0.15s,
+    visibility 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .feat-item,
+  .feat-item.is-active {
+    translate: none;
+    filter: none;
+  }
+}
