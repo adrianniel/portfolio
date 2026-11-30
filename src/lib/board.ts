@@ -92,6 +92,17 @@ function remove(id: string) {
   set({ notes: state.notes.filter((n) => n.id !== id) })
 }
 
+// The messages over REST. Fetched early when someone points at a Pinboard
+// link; used by start() if still fresh (realtime covers changes after that).
+let early: { at: number; notes: Promise<Note[]> } | null = null
+const fetchNotes = () => rest<Note[]>(`notes?select=${COLUMNS}&order=created_at.asc`)
+export function prefetchNotes() {
+  if (started || (early && performance.now() - early.at < 15000)) return
+  const notes = fetchNotes()
+  notes.catch(() => (early = null))
+  early = { at: performance.now(), notes }
+}
+
 let started = false
 async function start() {
   if (started) return
@@ -101,6 +112,10 @@ async function start() {
     any: key !== null,
     mine: new Set(Object.keys(tokens)),
   })
+  // The messages and the live connection load side by side.
+  const fresh = early && performance.now() - early.at < 15000 ? early.notes : fetchNotes()
+  early = null
+  fresh.catch(() => undefined) // handled below; this only stops an early "unhandled" warning
   try {
     const client = await realtime()
     const channel = client.channel('portfolio:board', { config: { broadcast: { self: false } } })
@@ -121,7 +136,10 @@ async function start() {
       .subscribe()
     send = (event, payload) => void channel.send({ type: 'broadcast', event, payload })
 
-    const notes = await rest<Note[]>(`notes?select=${COLUMNS}&order=created_at.asc`)
+    const loaded = await fresh
+    // Keep anything the live connection already brought in.
+    const known = new Set(loaded.map((n) => n.id))
+    const notes = [...loaded, ...state.notes.filter((n) => !known.has(n.id))]
     // Forget tokens for notes that no longer exist.
     const ids = new Set(notes.map((n) => n.id))
     for (const id of Object.keys(tokens)) if (!ids.has(id)) delete tokens[id]

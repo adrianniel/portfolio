@@ -6,6 +6,7 @@ import { Clock } from './Clock'
 import { PresenceSummary, SectionHeads } from './Presence'
 import { ThemeToggle } from './ThemeToggle'
 import { SocialIcons } from './SocialLinks'
+import { warmBoard } from '../lib/preload'
 
 type Item = { name: Exclude<RouteName, 'project'>; n: string; label: string; count?: number }
 
@@ -40,6 +41,9 @@ function NavList({ active, large = false, onNavigate }: { active: RouteName; lar
             <a
               href={to({ name: item.name })}
               onClick={onNavigate}
+              onPointerEnter={item.name === 'board' ? warmBoard : undefined}
+              onFocus={item.name === 'board' ? warmBoard : undefined}
+              onTouchStart={item.name === 'board' ? warmBoard : undefined}
               aria-current={current ? 'page' : undefined}
               className={`group relative flex w-full items-baseline gap-3 transition-colors ${
                 large ? 'py-1.5' : 'py-1.5'

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { to } from '../lib/router'
 import type { Section } from '../lib/router'
 import { switchTo } from '../lib/pageSwitch'
+import { warmBoard } from '../lib/preload'
 
 type Page = { name: Section; n: string; label: string; icon: ReactNode }
 
@@ -105,6 +106,7 @@ export function PageRail({ section }: { section: Section }) {
     setPointed(i)
     window.clearTimeout(dwell.current)
     if (i === null) return
+    if (PAGES[i].name === 'board') warmBoard()
     const go = () => switchTo(to({ name: PAGES[i].name }))
     if (now) go()
     else dwell.current = window.setTimeout(go, DWELL)

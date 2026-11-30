@@ -13,9 +13,10 @@ import { usePresenceReporter } from './lib/presence'
 import { keyOf, sectionOf, useRoute } from './lib/router'
 import { useRouteEffects } from './lib/useRouteEffects'
 import { arrivedBySwitch, settleSwitch } from './lib/pageSwitch'
+import { loadBoard, loadedBoard } from './lib/preload'
 
 // The pinboard (and its realtime code) loads only when someone opens it.
-const Board = lazy(() => import('./components/Board'))
+const Board = lazy(loadBoard)
 
 function App() {
   const route = useRoute()
@@ -32,17 +33,30 @@ function App() {
     settleSwitch()
   }, [route])
 
+  // Fetch the pinboard's code once the page has settled, so opening it is quick.
+  useEffect(() => {
+    const idle = 'requestIdleCallback' in window
+    const id = idle ? window.requestIdleCallback(() => void loadBoard(), { timeout: 6000 }) : window.setTimeout(() => void loadBoard(), 3000)
+    return () => (idle ? window.cancelIdleCallback(id) : window.clearTimeout(id))
+  }, [])
+
   const view = {
     home: <Home />,
     about: <About />,
     work: <Work slug={route.name === 'project' ? route.slug : undefined} />,
     certificates: <Certificates />,
     contact: <Contact />,
-    board: (
-      <Suspense fallback={<p className="label">Loading the board…</p>}>
-        <Board />
-      </Suspense>
-    ),
+    board: (() => {
+      // Already fetched (idle preload or a hover): no Suspense, so no empty flash.
+      const Ready = loadedBoard()
+      return Ready ? (
+        <Ready />
+      ) : (
+        <Suspense fallback={<p className="label px-5 pt-24 sm:px-10 lg:px-16">Loading the board…</p>}>
+          <Board />
+        </Suspense>
+      )
+    })(),
   }[sectionOf(route)]
   const wide = sectionOf(route) === 'board'
 

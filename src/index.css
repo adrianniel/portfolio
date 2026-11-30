@@ -1454,7 +1454,8 @@
   opacity: 0;
 }
 /* The switching page gets its own layer, so the zoom and blur stay on the GPU. */
-html.page-switch #view {
+/* Not on the board: will-change would make its fixed layout collapse to nothing. */
+html.page-switch #view:not([data-wide]) {
   will-change: transform, opacity, filter;
 }
 
