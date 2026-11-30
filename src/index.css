@@ -350,7 +350,7 @@
   }
 
   /* Her home: a branch with a nest, growing in from the left edge. It comes
-     out at night (or in dark mode) and is put away by day. */
+     out only in dark mode, when she sleeps, and is put away otherwise. */
   .guide-home {
     color: var(--color-ink);
     position: absolute;
@@ -717,15 +717,19 @@
     position: absolute;
     inset: 0;
     z-index: 0;
-    background: rgb(0 0 0 / 0.36);
-    filter: blur(3px);
+    /*
+     * A plain box-shadow on a flat, empty box: no filter and no 3D turn.
+     * iPhone browsers sometimes drew a blurred, 3D-turned layer without its
+     * turn after scrolling, so a strip of shadow showed above the print.
+     */
+    box-shadow: 6px 10px 8px rgb(0 0 0 / 0.36);
     transform-origin: var(--pin-x) var(--pin-y);
-    transform: rotateY(-9deg) rotateZ(-4.5deg) rotate(-3deg) translate(6px, 10px) scale(1.01);
+    transform: rotate(-7.5deg);
     pointer-events: none;
   }
 
   html.dark .pinned-shadow {
-    background: rgb(0 0 0 / 0.6);
+    box-shadow: 6px 10px 8px rgb(0 0 0 / 0.6);
   }
 
   .pinned-picture {
