@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { certificates } from '../data/content'
 import type { Certificate } from '../data/content'
 import { images } from '../data/images'
@@ -35,6 +35,19 @@ export function Certificates() {
   const meta = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLElement | null>(null)
   const closing = useRef(false)
+  // Was the last input a key press? Then focus goes back to the thumbnail
+  // with its ring; after a tap or click it goes back quietly, with no ring.
+  const byKeys = useRef(false)
+  useEffect(() => {
+    const keys = () => (byKeys.current = true)
+    const pointer = () => (byKeys.current = false)
+    document.addEventListener('keydown', keys, true)
+    document.addEventListener('pointerdown', pointer, true)
+    return () => {
+      document.removeEventListener('keydown', keys, true)
+      document.removeEventListener('pointerdown', pointer, true)
+    }
+  }, [])
   const [open, setOpen] = useState<Certificate | null>(null)
 
   const show = (cert: Certificate, from: HTMLElement) => {
@@ -71,7 +84,14 @@ export function Certificates() {
       d.close()
       d.classList.remove('is-closing')
       if (t) t.style.visibility = ''
-      t?.closest('button')?.focus({ preventScroll: true })
+      const button = t?.closest('button')
+      if (!button) return
+      if (byKeys.current) button.focus({ preventScroll: true })
+      else {
+        button.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
+        // Browsers that ignore focusVisible would still draw the ring.
+        if (button.matches(':focus-visible')) button.blur()
+      }
     }
     if (!t || !panel.current || !picture.current || prefersReducedMotion()) return done()
     closing.current = true
