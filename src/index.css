@@ -460,10 +460,8 @@
     max-width: min(16rem, calc(100vw - 1.5rem));
     border: 1px solid var(--color-ink);
     border-radius: 4px;
-    /* Transparent, with a soft blur so it stays readable over other text. */
-    background: transparent;
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
+    /* Solid paper, the same as the page, so it reads cleanly over anything. */
+    background: var(--color-cream);
     color: var(--color-ink);
     padding: 0.4rem 0.65rem;
     font-size: 0.8125rem;
