@@ -1506,9 +1506,6 @@ html.page-switch .draw-pending > .draw-paper {
   outline: 1px solid var(--color-ink);
   outline-offset: 1px;
 }
-.contrib-key {
-  width: 10px;
-}
 .contrib-tip {
   position: absolute;
   z-index: 5;

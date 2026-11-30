@@ -182,13 +182,6 @@ export function Contributions({ className = '' }: { className?: string }) {
         )}
       </div>
 
-      <div aria-hidden="true" className="label mt-3 flex items-center justify-end gap-1.5">
-        <span className="mr-1">Less</span>
-        {[0, 1, 2, 3, 4].map((l) => (
-          <span key={l} className="contrib-day contrib-key" data-level={l} />
-        ))}
-        <span className="ml-1">More</span>
-      </div>
     </section>
   )
 }
