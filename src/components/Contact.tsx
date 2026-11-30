@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { profile } from '../data/content'
 import { Clock } from './Clock'
 import { Reveal } from './Reveal'
+import { SocialList } from './SocialLinks'
 import { to } from '../lib/router'
 import { View } from './View'
 
@@ -49,16 +50,16 @@ export function Contact() {
         </span>
       </div>
 
-      <dl className="mt-16 grid gap-6 border-t border-ink/15 pt-6 sm:grid-cols-3">
-        <div>
-          <dt className="label mb-1">GitHub</dt>
-          <dd>
-            <a href={profile.github} target="_blank" rel="noopener" className="underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
-              @{profile.githubHandle}
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          </dd>
+      <section aria-labelledby="elsewhere" className="mt-16">
+        <h2 id="elsewhere" data-say="Niel's socials. Say hi anywhere!" data-perch="text" className="label">
+          Elsewhere
+        </h2>
+        <div className="mt-2">
+          <SocialList />
         </div>
+      </section>
+
+      <dl className="mt-12 grid gap-6 border-t border-ink/15 pt-6 sm:grid-cols-3">
         <div>
           <dt className="label mb-1">Based in</dt>
           <dd>{profile.location}</dd>

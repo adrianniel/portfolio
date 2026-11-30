@@ -5,6 +5,7 @@ import type { Route, RouteName } from '../lib/router'
 import { Clock } from './Clock'
 import { PresenceSummary, SectionHeads } from './Presence'
 import { ThemeToggle } from './ThemeToggle'
+import { SocialIcons } from './SocialLinks'
 
 type Item = { name: Exclude<RouteName, 'project'>; n: string; label: string; count?: number }
 
@@ -114,14 +115,7 @@ export function Sidebar({ route }: { route: Route }) {
           <p className="label">
             Bohol, PH · <Clock timeZone={profile.timeZone} />
           </p>
-          <p className="flex gap-4 text-sm">
-            <a href={profile.github} target="_blank" rel="noopener" className="underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
-              GitHub<span className="sr-only"> (opens in a new tab)</span>
-            </a>
-            <a href={`mailto:${profile.email}`} className="underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
-              Email
-            </a>
-          </p>
+          <SocialIcons />
           {hello}
         </div>
       </aside>
@@ -171,6 +165,7 @@ export function Sidebar({ route }: { route: Route }) {
             <p className="label">
               Bohol, PH · <Clock timeZone={profile.timeZone} />
             </p>
+            <SocialIcons large />
             {hello}
           </div>
         </div>
