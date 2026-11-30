@@ -9,8 +9,9 @@ export function Home() {
 
   return (
     <article aria-labelledby="home-title">
-      <div className="grid gap-10 sm:grid-cols-[1fr_13rem] sm:items-start sm:gap-12">
-        <div>
+      {/* Phone: intro, photo, featured. Wider: intro and featured on the left, photo on the right. */}
+      <div className="grid gap-10 sm:grid-cols-[1fr_13rem] sm:items-start sm:gap-x-12 sm:gap-y-0">
+        <div className="@container sm:col-start-1 sm:row-start-1">
           <p className="label mb-6">00 — Full-stack developer · Bohol, PH</p>
           <h1
             id="home-title"
@@ -24,14 +25,18 @@ export function Home() {
             as="p"
             delay={150}
             stagger={50}
-            className="font-display mt-8 max-w-[30rem] text-[clamp(1.6rem,3.6vw,2.25rem)] leading-[1.05] tracking-[-0.01em] text-balance"
+            className="font-display mt-9 text-left text-[clamp(1.1rem,7.2cqi,2.1rem)] leading-[1.12] tracking-[-0.012em]"
           >
-            I enjoy figuring things out, solving problems, and turning ideas into something real.
+            {/* Three lines, broken where the sentence breathes. */}
+            <span className="block whitespace-nowrap">I enjoy figuring things out,</span>
+            <span className="block whitespace-nowrap">solving problems, and turning</span>
+            <span className="block whitespace-nowrap">ideas into something real.</span>
           </Reveal>
-          <FeaturedProjects className="mt-10 max-w-[32rem]" />
         </div>
 
-        <PinnedPhoto className="mx-auto w-52 sm:mt-8 sm:w-full xl:-translate-x-14" />
+        <PinnedPhoto className="mx-auto w-52 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-8 sm:w-full xl:-translate-x-14" />
+
+        <FeaturedProjects className="max-w-[32rem] sm:col-start-1 sm:row-start-2 sm:mt-10" />
       </div>
 
       <dl
