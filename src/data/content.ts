@@ -31,6 +31,8 @@ export type Project = {
   /** One line for the hover preview in the work index. */
   short: string
   summary: string
+  /** A shorter summary for the home page, when the full one runs long. */
+  featured?: string
   /** A short personal line about the project. */
   note: string
   /** What Pako, the guide bird, says about it. */
@@ -50,6 +52,8 @@ export const projects: Project[] = [
     short: 'Batch-based inventory, sales, credit and profit tracking for small shops.',
     summary:
       'A multi-tenant inventory and profit system for small businesses, built first for auto-parts shops in the Philippines. Stock arrives in batches that keep their own prices, customers can buy on credit and pay in installments, and every shop sees only its own data.',
+    featured:
+      'Inventory and profit tracking for small shops: stock in batches with their own prices, and sales on credit paid in installments.',
     note: 'Many shops share one app, and row-level security keeps each one to itself.',
     guide: 'StockFlow: know your stock, know your profit.',
     stack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Supabase'],
@@ -116,6 +120,8 @@ export const projects: Project[] = [
     short: 'Sales, stock, batches and expiry dates for a real pharmacy counter.',
     summary:
       'Point-of-sale and inventory workspace for a pharmacy: barcode encoding, batch and expiry tracking, suppliers, and role-based screens for owners, admins and cashiers.',
+    featured:
+      'Point of sale and inventory for a pharmacy: barcodes, batch and expiry tracking, and screens for owners, admins and cashiers.',
     note: 'Used behind a real counter every day.',
     guide: 'This one runs a real pharmacy counter.',
     stack: ['React', 'TypeScript', 'Vite', 'NestJS', 'MySQL'],

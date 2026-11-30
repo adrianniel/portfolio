@@ -62,7 +62,7 @@ export function FeaturedProjects({ className = '' }: { className?: string }) {
               aria-hidden={on ? undefined : true}
               className={`feat-item [grid-area:1/1] text-lg leading-relaxed text-ink-soft text-pretty ${on ? 'is-active' : ''}`}
             >
-              <span className="text-ink">{p.name}.</span> {p.summary}
+              <span className="text-ink">{p.name}.</span> {p.featured ?? p.summary}
             </p>
           )
         })}

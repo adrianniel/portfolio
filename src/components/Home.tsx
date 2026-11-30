@@ -1,6 +1,5 @@
 import { projects } from '../data/content'
 import { to } from '../lib/router'
-import { Reveal } from './Reveal'
 import { PinnedPhoto } from './PinnedPhoto'
 import { FeaturedProjects } from './FeaturedProjects'
 
@@ -21,17 +20,12 @@ export function Home() {
           >
             Niel <span className="sm:block xl:inline">Adrian</span>
           </h1>
-          <Reveal
-            as="p"
-            delay={150}
-            stagger={50}
-            className="font-display mt-9 text-left text-[clamp(1.1rem,7.2cqi,2.1rem)] leading-[1.12] tracking-[-0.012em]"
-          >
+          <p className="font-display mt-9 text-left text-[clamp(1.1rem,7.2cqi,2.1rem)] leading-[1.12] tracking-[-0.012em]">
             {/* Three lines, broken where the sentence breathes. */}
             <span className="block whitespace-nowrap">I enjoy figuring things out,</span>
             <span className="block whitespace-nowrap">solving problems, and turning</span>
             <span className="block whitespace-nowrap">ideas into something real.</span>
-          </Reveal>
+          </p>
         </div>
 
         <PinnedPhoto className="mx-auto w-52 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-8 sm:w-full xl:-translate-x-14" />
