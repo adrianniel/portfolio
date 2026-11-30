@@ -4,7 +4,7 @@ import { projects } from '../data/content'
 import type { Project } from '../data/content'
 import { to } from '../lib/router'
 import { Reveal } from './Reveal'
-import { SwarmImage } from './SwarmImage'
+import { DrawImage } from './DrawImage'
 import { View } from './View'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -138,7 +138,7 @@ function ProjectView({ slug }: { slug: string }) {
   const primary = project.links[0]
 
   const preview = (
-    <SwarmImage
+    <DrawImage
       key={project.slug}
       image={project.image}
       alt={`Preview of ${project.name}`}

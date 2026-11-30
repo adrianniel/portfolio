@@ -1230,3 +1230,78 @@
 :where(html.dark) .grain {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.95 0 0 0 0 0.92 0 0 0 0 0.86 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
+
+/* ---------- Pictures drawn out like a text box ---------- */
+/* Unlayered, so it wins over the ring utility while the box is being drawn. */
+@media (prefers-reduced-motion: no-preference) {
+  .draw-pending {
+    box-shadow: none;
+  }
+  .draw-pending > .draw-paper {
+    clip-path: inset(0 100% 100% 0);
+  }
+}
+.draw-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease-out;
+}
+.draw-layer.is-on {
+  opacity: 1;
+}
+.draw-layer.is-leaving {
+  opacity: 0;
+  transition-duration: 0.32s;
+}
+.draw-box {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 70%, transparent);
+  opacity: 0;
+}
+.is-pressed .draw-box,
+.is-released .draw-box {
+  opacity: 1;
+}
+.draw-handle {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--color-cream);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 70%, transparent);
+  opacity: 0;
+  scale: 0.4;
+  transition:
+    opacity 0.15s ease-out,
+    scale 0.3s var(--ease-out-expo);
+}
+.is-released .draw-handle {
+  opacity: 1;
+  scale: 1;
+}
+.draw-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: -10.5px 0 0 -10.5px;
+  overflow: visible;
+  transition: scale 0.12s ease-out;
+}
+.is-pressed .draw-cursor {
+  scale: 0.86;
+}
+.draw-cursor-halo {
+  stroke: var(--color-cream);
+  stroke-width: 3.5;
+}
+.draw-cursor-line {
+  stroke: var(--color-ink);
+  stroke-width: 1.25;
+}

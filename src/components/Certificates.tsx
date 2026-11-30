@@ -5,7 +5,7 @@ import { images } from '../data/images'
 import { fallbackSrc, srcSet } from '../lib/img'
 import { prefersReducedMotion } from '../lib/useInView'
 import { to } from '../lib/router'
-import { SwarmImage } from './SwarmImage'
+import { DrawImage } from './DrawImage'
 import { View } from './View'
 
 // macOS/iOS-like: a quick, soft zoom out of the icon, and an easy glide back.
@@ -118,7 +118,7 @@ export function Certificates() {
               aria-label={`View certificate: ${cert.title}, ${cert.issuer}`}
             >
               <div data-cert-thumb>
-                <SwarmImage
+                <DrawImage
                   image={cert.image}
                   alt=""
                   sizes="(min-width: 640px) 23rem, calc(100vw - 2.5rem)"
