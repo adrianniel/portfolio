@@ -3,6 +3,7 @@ import { images } from '../data/images'
 import type { ImageKey } from '../data/images'
 import { fallbackSrc, srcSet } from '../lib/img'
 import { prefersReducedMotion, useInView } from '../lib/useInView'
+import { switching } from '../lib/pageSwitch'
 
 type Props = {
   image: ImageKey
@@ -79,6 +80,11 @@ export function DrawImage({
       return
     }
     if (!inView) return
+    // Arriving with a page switch: the zoom is its entrance.
+    if (switching()) {
+      setDone(true)
+      return
+    }
     const outer = ref.current
     const paper = paperRef.current
     const layer = layerRef.current

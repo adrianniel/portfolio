@@ -1,6 +1,7 @@
-import { Children } from 'react'
+import { Children, useRef } from 'react'
 import type { CSSProperties, ElementType, ReactNode } from 'react'
 import { useInView } from '../lib/useInView'
+import { switching } from '../lib/pageSwitch'
 
 type Props = {
   as?: ElementType
@@ -33,6 +34,9 @@ function words(children: ReactNode) {
  */
 export function Reveal({ as: Tag = 'p', children, className = '', delay = 0, stagger = 22, id, say }: Props) {
   const [ref, inView] = useInView<HTMLElement>()
+  // Decided once, when it comes into view: during a page switch it just appears.
+  const instant = useRef<boolean | null>(null)
+  if (inView && instant.current === null) instant.current = switching()
   const duration = Math.round(Math.min(1500, Math.max(750, 520 + words(children) * stagger * 0.55)))
   const style = { '--d': `${delay}ms`, '--dur': `${duration}ms` } as CSSProperties
 
@@ -43,7 +47,7 @@ export function Reveal({ as: Tag = 'p', children, className = '', delay = 0, sta
       data-say={say}
       data-perch={say ? 'text' : undefined}
       style={style}
-      className={`reveal ${inView ? 'is-in' : ''} ${className}`}
+      className={`reveal ${inView ? 'is-in' : ''} ${instant.current ? 'is-instant' : ''} ${className}`}
     >
       {children}
     </Tag>
