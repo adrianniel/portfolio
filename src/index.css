@@ -1460,3 +1460,72 @@ html.page-switch #view {
 html.page-switch .draw-pending > .draw-paper {
   clip-path: none;
 }
+
+/* ---------- GitHub contribution graph (home) ---------- */
+/* GitHub's levels in the site's ink, not GitHub green. */
+.contrib-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
+  grid-template-rows: repeat(7, auto);
+  gap: var(--gap, 3px);
+}
+.contrib-months {
+  display: grid;
+  grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
+  gap: 3px;
+  height: 1rem;
+  margin-bottom: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-soft);
+}
+.contrib-months span {
+  grid-row: 1;
+  white-space: nowrap;
+}
+.contrib-day {
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  transition: background-color 0.6s ease-out;
+}
+.contrib-day[data-level='1'] {
+  background: color-mix(in srgb, var(--color-ink) 24%, transparent);
+}
+.contrib-day[data-level='2'] {
+  background: color-mix(in srgb, var(--color-ink) 45%, transparent);
+}
+.contrib-day[data-level='3'] {
+  background: color-mix(in srgb, var(--color-ink) 70%, transparent);
+}
+.contrib-day[data-level='4'] {
+  background: var(--color-ink);
+}
+.contrib-grid .contrib-day[data-tip]:hover {
+  outline: 1px solid var(--color-ink);
+  outline-offset: 1px;
+}
+.contrib-key {
+  width: 10px;
+}
+.contrib-tip {
+  position: absolute;
+  z-index: 5;
+  translate: -50% calc(-100% - 6px);
+  margin-top: 1.35rem;
+  &[data-align='start'] {
+    translate: -8px calc(-100% - 6px);
+  }
+  &[data-align='end'] {
+    translate: calc(-100% + 8px) calc(-100% - 6px);
+  }
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--color-ink);
+  border-radius: 4px;
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  pointer-events: none;
+}

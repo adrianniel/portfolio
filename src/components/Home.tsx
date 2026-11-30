@@ -2,6 +2,7 @@ import { projects } from '../data/content'
 import { to } from '../lib/router'
 import { PinnedPhoto } from './PinnedPhoto'
 import { FeaturedProjects } from './FeaturedProjects'
+import { Contributions } from './Contributions'
 
 export function Home() {
   const live = projects.filter((p) => p.status === 'Live').length
@@ -67,6 +68,8 @@ export function Home() {
           or skip to the work
         </a>
       </div>
+
+      <Contributions className="mt-16" />
     </article>
   )
 }
