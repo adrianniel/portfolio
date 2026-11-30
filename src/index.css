@@ -1328,3 +1328,12 @@
     filter: none;
   }
 }
+
+/* ---------- No scrollbars anywhere (scrolling still works) ---------- */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
