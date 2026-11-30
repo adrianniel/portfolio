@@ -1,4 +1,4 @@
-import { profile, stack } from '../data/content'
+import { stack } from '../data/content'
 import { Reveal } from './Reveal'
 import { View } from './View'
 import { to } from '../lib/router'
@@ -9,16 +9,23 @@ export function About() {
       <div className="grid gap-12 sm:grid-cols-[1fr_14rem]">
         <div className="space-y-6 text-lg leading-relaxed text-pretty">
           <Reveal>
-            I'm a computer science student at BISU and a developer at {profile.lab}, where we build software
-            for the people around us in Bohol.
+            Hi! I'm Niel Adrian Garig, a Computer Science student at Bohol Island State University – Bilar Campus
+            who enjoys exploring technology, building software, and finding creative ways to solve problems.
           </Reveal>
           <Reveal className="text-ink-soft">
-            I like the whole stack: React and Next.js on the web, Expo and React Native on phones, Tauri on the
-            desktop, and Node.js with Express, NestJS and Prisma behind them. Most of what I ship is used by
-            people who just want their day to go a little smoother.
+            My interest in technology started with curiosity about how things work and a desire to build things
+            myself. That curiosity eventually led me to pursue Computer Science, where I continue to turn that
+            interest into practical skills through learning and hands-on projects.
           </Reveal>
           <Reveal className="text-ink-soft">
-            Right now I'm building iQueue, so students can stop standing in line at campus offices.
+            I enjoy exploring different areas of software development, learning new technologies, and challenging
+            myself with projects that push me beyond what I already know. I'm particularly interested in creating
+            practical applications that address real-world needs and make everyday tasks a little easier.
+          </Reveal>
+          <Reveal className="text-ink-soft">
+            I'm still figuring things out, making mistakes, and learning along the way. But that's what makes
+            development interesting to me. There's always something new to discover, another problem to solve,
+            and another idea worth bringing to life.
           </Reveal>
         </div>
 
