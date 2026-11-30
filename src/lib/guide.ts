@@ -71,7 +71,7 @@ const SLEEP_TALK = ['Zzz… five more minutes.', 'Mmh… it is night. Flip the m
  */
 const INTRODUCTIONS = [
   "Hi! I'm Pako, Niel's pet. I'm the tour guide here.",
-  'My nest comes out at night, down in the corner. Rent is free.',
+  'My nest comes out when you switch on night mode. Rent is free.',
   'My wings beat about 50 times a second. Show-off, I know.',
   "Psst. The orange button is the one he's hoping you click.",
 ]
@@ -408,7 +408,7 @@ export class GuideController {
   }
 
   /**
-   * Her nest comes out at night (or in dark mode) and is put away by day.
+   * Her nest comes out in dark mode (she sleeps in it) and is put away otherwise.
    * If it goes while she is sitting in it, she leaves too.
    */
   setNest(out: boolean) {

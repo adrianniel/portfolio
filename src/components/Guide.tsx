@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { GuideController } from '../lib/guide'
 import { useDark } from '../lib/theme'
 import type { Section } from '../lib/router'
@@ -7,11 +7,6 @@ import { NestBack, NestFront } from './Nest'
 
 const noop = () => () => {}
 
-/** Evening and night, by the visitor's own clock. */
-const lateHour = () => {
-  const h = new Date().getHours()
-  return h >= 18 || h < 6
-}
 
 /**
  * Pako, the guide hummingbird, and her nest. Purely decorative (aria-hidden):
@@ -27,13 +22,8 @@ export function Guide({ section, routeKey }: { section: Section; routeKey: strin
   const zzz = useRef<HTMLDivElement>(null)
   const guide = useRef<GuideController | null>(null)
   const dark = useDark()
-  const [late, setLate] = useState(lateHour)
-  // Check the clock now and then, so the nest comes out when evening falls.
-  useEffect(() => {
-    const id = window.setInterval(() => setLate(lateHour()), 60_000)
-    return () => window.clearInterval(id)
-  }, [])
-  const nestOut = dark || late
+  // Her nest is only out in dark mode, when she goes to sleep in it.
+  const nestOut = dark
 
   // The latest route and theme, for when the controller starts.
   const latest = useRef({ section, dark, nestOut })
