@@ -1,4 +1,5 @@
 /*
+ * Kept short, so it stays clear of the sidebar's last button.
  * Pako's home: an ink branch growing in from the left edge of the screen
  * (drawn growing from the right, mirrored by CSS),
  * with a small nest on it. It is drawn in two layers so she can sit *inside*
@@ -21,17 +22,14 @@ export function NestBack() {
     <svg viewBox="0 0 130 64" width="130" height="64" aria-hidden="true" className="block overflow-visible" fill={INK}>
       <g fill="none" stroke={INK} strokeLinecap="round">
         {/* The branch, thicker where it comes in from the edge. */}
-        <path d="M134 47c-22-5-41 0-64-2-21-2-38-9-64-4" strokeWidth="4.2" />
+        <path d="M134 47c-22-5-41 0-64-2-13-1.2-23-4.2-33-4.4" strokeWidth="4.2" />
         <path d="M100 45c3-8 9-13 17-15" strokeWidth="2.2" />
-        <path d="M36 41c-3 6-8 10-15 12" strokeWidth="2" />
-        <path d="M18 41c-4-3-9-4-13-3" strokeWidth="1.6" />
         {/* The back wall of the nest. */}
         <path d="M45 33.5c4-4.5 29-4.5 34 0" strokeWidth="3" />
       </g>
       <Leaf x={116} y={30} turn={-28} />
       <Leaf x={112} y={34} turn={18} />
-      <Leaf x={21} y={53} turn={150} />
-      <Leaf x={5} y={38} turn={200} />
+      <Leaf x={38} y={40.5} turn={192} />
       <Leaf x={86} y={47} turn={60} />
     </svg>
   )

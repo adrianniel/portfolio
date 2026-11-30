@@ -97,7 +97,7 @@ export function Sidebar({ route }: { route: Route }) {
       {/* Desktop: a quiet column that stays put while the view changes. */}
       <aside
         aria-label="Site"
-        className="sticky top-0 hidden h-dvh flex-col border-r border-ink/15 px-8 py-10 lg:flex"
+        className="sticky top-0 hidden h-dvh flex-col border-r border-ink/15 px-8 pt-10 pb-20 lg:flex"
       >
         <a href={to({ name: 'home' })} className="font-dot text-[2.6rem] leading-[0.92] font-black tracking-[-0.02em]">
           <span className="block">Niel</span>
