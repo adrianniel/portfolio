@@ -717,22 +717,21 @@
     position: absolute;
     inset: 0;
     z-index: 0;
-    /*
-     * A filled shape with soft edges from its own box-shadow: no filter and
-     * no 3D turn. iPhone browsers sometimes drew a blurred, 3D-turned layer
-     * without its turn after scrolling, so a strip of shadow showed above the
-     * print. (Filled, not empty: an empty box's shadow outlines a second sheet.)
-     */
-    --shade: rgb(0 0 0 / 0.3);
-    background: var(--shade);
-    box-shadow: 0 0 6px 1px var(--shade);
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    /* Lies under the print: the same turn, flat on the board (no 3D). */
     transform-origin: var(--pin-x) var(--pin-y);
-    transform: rotate(-7.5deg) translate(6px, 10px);
+    transform: rotate(-4.5deg) scaleX(0.988);
     pointer-events: none;
   }
 
-  html.dark .pinned-shadow {
-    --shade: rgb(0 0 0 / 0.55);
+  .pinned-shadow-shape {
+    fill: rgb(0 0 0 / 0.4);
+  }
+
+  html.dark .pinned-shadow-shape {
+    fill: rgb(0 0 0 / 0.7);
   }
 
   .pinned-picture {
