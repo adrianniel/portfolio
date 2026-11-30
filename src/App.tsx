@@ -25,7 +25,8 @@ function App() {
   // The first view is simply there (no entrance on load); later views slide
   // in, unless the rail switched to them with its own zoom.
   const loaded = useRef(false)
-  const enter = loaded.current && !arrivedBySwitch()
+  const switched = arrivedBySwitch()
+  const enter = loaded.current && !switched
   useEffect(() => {
     loaded.current = true
     settleSwitch()
@@ -64,7 +65,7 @@ function App() {
           tabIndex={-1}
           className={`min-w-0 focus:outline-none ${wide ? '' : 'px-5 pt-10 pb-24 sm:px-10 sm:pb-16 lg:px-16 lg:pt-20'}`}
         >
-          <div key={keyOf(route)} id="view" className={wide ? '' : `${enter ? 'view-in ' : ''}max-w-[46rem]`}>
+          <div key={keyOf(route)} id="view" data-wide={wide ? '' : undefined} data-switch-in={switched ? '' : undefined} className={wide ? '' : `${enter ? 'view-in ' : ''}max-w-[46rem]`}>
             {view}
           </div>
           {!wide && <Footer />}

@@ -1441,74 +1441,19 @@
   translate: 0 -50%;
 }
 
-/* The switch: the old page sinks back and blurs away, the new one zooms up into focus. */
-html.page-switch #view {
-  view-transition-name: page;
-  /* Capture one screen of the page, not all of it: a much smaller picture to move. */
-  max-height: 100dvh;
-  overflow: clip;
-}
-/* Text and pictures that arrive during a switch just appear; the zoom is their entrance. */
+/* Text that arrives during a rail switch just appears; the zoom is its entrance. */
 .reveal.is-instant {
   animation: none;
 }
-html.page-switch .page-rail {
-  view-transition-name: rail;
+/* A page arriving by a switch stays hidden until its zoom starts. */
+#view[data-switch-in] {
+  opacity: 0;
 }
-/* Let the pointer keep scrubbing the rail while a switch is still playing. */
-html.page-switch::view-transition {
-  pointer-events: none;
-}
-::view-transition-group(page),
-::view-transition-group(rail),
-::view-transition-new(rail) {
-  animation: none;
-}
-::view-transition-old(rail) {
-  display: none;
-}
-::view-transition-old(page),
-::view-transition-new(page) {
-  transform-origin: 50% 40dvh;
+/* The switching page gets its own layer, so the zoom and blur stay on the GPU. */
+html.page-switch #view {
   will-change: transform, opacity, filter;
 }
-::view-transition-old(page) {
-  animation: page-out 0.24s cubic-bezier(0.4, 0, 1, 1) both;
-}
-::view-transition-new(page) {
-  animation: page-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) 0.04s both;
-}
-@keyframes page-out {
-  to {
-    opacity: 0;
-    scale: 0.92;
-    filter: blur(8px);
-  }
-}
-@keyframes page-in {
-  from {
-    opacity: 0;
-    scale: 0.94;
-    filter: blur(8px);
-  }
-}
-/* Phones: the same zoom with a lighter blur, which is the costly part there. */
-@media (max-width: 1023px) {
-  @keyframes page-out {
-    to {
-      opacity: 0;
-      scale: 0.92;
-      filter: blur(4px);
-    }
-  }
-  @keyframes page-in {
-    from {
-      opacity: 0;
-      scale: 0.94;
-      filter: blur(4px);
-    }
-  }
-}
+
 /* A picture that would be drawn out shows as it is while a switch zooms it in. */
 html.page-switch .draw-pending > .draw-paper {
   clip-path: none;

@@ -1,12 +1,12 @@
 /*
  * Page switches in the style of the iPhone's Control Center pages: the page
- * you leave shrinks back and blurs away while the next one zooms up into
+ * you leave shrinks back and blurs away, then the next one zooms up into
  * focus. Used by the rail on the right; ordinary links keep the plain slide.
  *
- * Kept smooth on phones: one switch plays at a time (a quick scrub queues
- * only the last page asked for, instead of cutting the running one short),
- * and while it plays, the page is captured only one screen tall and nothing
- * inside it animates on its own.
+ * The real page is animated (not a View Transition snapshot of it), so there
+ * is nothing to swap at the end: no jump when it settles, which a snapshot
+ * gave on iPhones. One switch plays at a time; a quick scrub queues only the
+ * last page asked for.
  */
 
 let quiet = false
@@ -25,43 +25,83 @@ export const settleSwitch = () => {
 export const switching = () =>
   typeof document !== 'undefined' && document.documentElement.classList.contains('page-switch')
 
-// Not requestAnimationFrame: rendering is paused while a transition waits for its update.
-const nextTask = () => new Promise<void>((r) => setTimeout(r, 0))
-
 const isHere = (href: string) => {
   const here = window.location.hash || '#/'
   return here === href || (href === '#/' && here === '#')
 }
 
+const view = () => document.getElementById('view')
+
+/** Scale around the middle of what is on screen, not the middle of a long page. */
+function centre(el: HTMLElement) {
+  const top = el.getBoundingClientRect().top
+  el.style.transformOrigin = `50% ${Math.round(window.innerHeight * 0.4 - top)}px`
+}
+
+/** The keyframes for one end of the switch. Fixed-position pages (the board) only fade. */
+function frames(el: HTMLElement, scale: number, blur: number) {
+  if (el.dataset.wide !== undefined) return [{ opacity: 1 }, { opacity: 0 }]
+  return [
+    { opacity: 1, transform: 'none', filter: 'blur(0px)' },
+    { opacity: 0, transform: `scale(${scale})`, filter: `blur(${blur}px)` },
+  ]
+}
+
 /** Goes to `href` (a "#/..." link) with the zoom-and-blur switch. */
-export function switchTo(href: string) {
+export async function switchTo(href: string) {
   if (running) {
     queued = href
     return
   }
   if (isHere(href)) return
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (reduce || !document.startViewTransition) {
+  if (reduce || typeof Element.prototype.animate !== 'function') {
     window.location.hash = href
     return
   }
+
   running = true
   const root = document.documentElement
   root.classList.add('page-switch')
-  const transition = document.startViewTransition(async () => {
+  // The blur is the costly part on phones: keep it light there.
+  const blur = window.matchMedia('(max-width: 1023px)').matches ? 4 : 8
+
+  try {
+    // Out: the page sinks back and blurs away.
+    const old = view()
+    if (old) {
+      centre(old)
+      await old.animate(frames(old, 0.92, blur), { duration: 180, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' })
+        .finished
+    }
+
+    // Swap while nothing is showing, then let React render the new view.
     quiet = true
     await new Promise<void>((resolve) => {
       window.addEventListener('hashchange', () => resolve(), { once: true })
       window.location.hash = href
     })
-    // Let React render the new view (and scroll to the top) before the snapshot.
-    await nextTask()
-  })
-  transition.finished.finally(() => {
+    await new Promise((r) => setTimeout(r, 0))
+
+    // In: the new page zooms up into focus, ending exactly as it is laid out.
+    const next = view()
+    if (next) {
+      centre(next)
+      const zoom = next.animate(frames(next, 0.94, blur).reverse(), { duration: 420, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' })
+      // It rendered hidden (so it never shows before the zoom); the zoom takes over now.
+      next.removeAttribute('data-switch-in')
+      await zoom.finished
+      next.style.transformOrigin = ''
+    }
+  } catch {
+    // An interrupted animation: just make sure we arrived, and are showing.
+    if (!isHere(href)) window.location.hash = href
+    view()?.removeAttribute('data-switch-in')
+  } finally {
     running = false
     root.classList.remove('page-switch')
-    const next = queued
+    const nextHref = queued
     queued = null
-    if (next) switchTo(next)
-  })
+    if (nextHref) void switchTo(nextHref)
+  }
 }
