@@ -9,6 +9,8 @@
  * last page asked for.
  */
 
+import { isCurrent, navigate } from './router'
+
 let quiet = false
 let running = false
 let queued: string | null = null
@@ -25,10 +27,7 @@ export const settleSwitch = () => {
 export const switching = () =>
   typeof document !== 'undefined' && document.documentElement.classList.contains('page-switch')
 
-const isHere = (href: string) => {
-  const here = window.location.hash || '#/'
-  return here === href || (href === '#/' && here === '#')
-}
+const isHere = isCurrent
 
 const view = () => document.getElementById('view')
 
@@ -47,7 +46,7 @@ function frames(el: HTMLElement, scale: number, blur: number) {
   ]
 }
 
-/** Goes to `href` (a "#/..." link) with the zoom-and-blur switch. */
+/** Goes to `href` (a "/..." path) with the zoom-and-blur switch. */
 export async function switchTo(href: string) {
   if (running) {
     queued = href
@@ -56,7 +55,7 @@ export async function switchTo(href: string) {
   if (isHere(href)) return
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   if (reduce || typeof Element.prototype.animate !== 'function') {
-    window.location.hash = href
+    navigate(href)
     return
   }
 
@@ -77,10 +76,7 @@ export async function switchTo(href: string) {
 
     // Swap while nothing is showing, then let React render the new view.
     quiet = true
-    await new Promise<void>((resolve) => {
-      window.addEventListener('hashchange', () => resolve(), { once: true })
-      window.location.hash = href
-    })
+    navigate(href)
     await new Promise((r) => setTimeout(r, 0))
 
     // In: the new page zooms up into focus, ending exactly as it is laid out.
@@ -95,7 +91,7 @@ export async function switchTo(href: string) {
     }
   } catch {
     // An interrupted animation: just make sure we arrived, and are showing.
-    if (!isHere(href)) window.location.hash = href
+    if (!isHere(href)) navigate(href)
     view()?.removeAttribute('data-switch-in')
   } finally {
     running = false

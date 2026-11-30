@@ -36,7 +36,7 @@ export function useRouteEffects(route: Route) {
       document.getElementById('main')?.focus({ preventScroll: true })
     }
     // The prerendered HTML is the home view; wait one frame so a deep link
-    // (#/projects) has swapped in before it becomes visible.
+    // (/projects) has swapped in before it becomes visible.
     const id = requestAnimationFrame(() => document.documentElement.classList.remove('deep-link'))
     return () => cancelAnimationFrame(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- key identifies the route

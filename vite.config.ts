@@ -22,7 +22,7 @@ function devApi(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  // Relative asset paths, so the build works on GitHub Pages (/portfolio/) or any root.
-  base: './',
+  // Served from the root on Vercel, so pages at /projects/… find /assets and /img.
+  base: '/',
   plugins: [react(), tailwindcss(), devApi()],
 })

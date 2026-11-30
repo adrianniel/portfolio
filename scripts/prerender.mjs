@@ -18,13 +18,13 @@ if (!html.includes(marker)) throw new Error('prerender: #root placeholder not fo
 
 let out = html.replace(marker, `<div id="root">${render()}</div>`)
 
-const link = out.match(/<link rel="stylesheet"[^>]*href="\.\/(assets\/[^"]+\.css)"[^>]*>/)
+const link = out.match(/<link rel="stylesheet"[^>]*href="\/(assets\/[^"]+\.css)"[^>]*>/)
 if (link) {
-  // Font URLs in the CSS are relative to assets/; make them relative to the page.
-  const css = (await readFile(path.join(dist, link[1]), 'utf8')).replaceAll('url(./', 'url(./assets/')
-  const aboveFold = /url\(\.\/(assets\/(?:gloock-latin-400|schibsted-grotesk-latin-wght-normal|doto-latin-full-normal)[^)]+\.woff2)\)/g
+  // Font URLs in the CSS already start at the root (/assets/…).
+  const css = await readFile(path.join(dist, link[1]), 'utf8')
+  const aboveFold = /url\(\/(assets\/(?:gloock-latin-400|schibsted-grotesk-latin-wght-normal|doto-latin-full-normal)[^)]+\.woff2)\)/g
   const preloads = [...new Set([...css.matchAll(aboveFold)].map((m) => m[1]))]
-    .map((href) => `<link rel="preload" href="./${href}" as="font" type="font/woff2" crossorigin>`)
+    .map((href) => `<link rel="preload" href="/${href}" as="font" type="font/woff2" crossorigin>`)
     .join('\n    ')
   // A function replacement, so "$" in the CSS is never read as a pattern.
   out = out.replace(link[0], () => `${preloads}\n    <style>${css}</style>`)
