@@ -28,7 +28,11 @@ export type Project = {
   year: string
   status: 'Live' | 'In progress'
   kind: string
-  /** One line for the hover preview in the work index. */
+  /** A small tag shown with the name, e.g. "Collaborative project". */
+  tag?: string
+  /** Niel's part in it, when it was a team effort: one line per role and period. */
+  roles?: { role: string; period: string }[]
+  /** One line for the hover preview in the projects index. */
   short: string
   summary: string
   /** A shorter summary for the home page, when the full one runs long. */
@@ -43,6 +47,59 @@ export type Project = {
 }
 
 export const projects: Project[] = [
+  {
+    slug: 'iqueue',
+    name: 'iQueue',
+    year: '2026',
+    status: 'In progress',
+    kind: 'Mobile + web',
+    short: 'Campus queues without the standing in line: app, portal and live board.',
+    summary:
+      'Queue management for campus offices: a student mobile app, an admin portal and a live display board, so nobody has to stand in line to wait.',
+    note: 'What I am building right now. Real students, real lines, real deadlines.',
+    guide: 'iQueue: so nobody has to stand in line.',
+    stack: ['Expo', 'React Native', 'Next.js', 'Express', 'Prisma', 'MariaDB'],
+    image: 'projects/iqueue',
+    links: [],
+  },
+  {
+    slug: 'tumbli',
+    name: 'Tumbli',
+    year: '2026',
+    status: 'Live',
+    kind: 'Windows app',
+    short: 'A floating water buddy that reminds you to drink and take breaks.',
+    summary:
+      'A floating water buddy for Windows. A little bottle with a face docks at the edge of the screen, fills up as you drink, and reminds you to take a break.',
+    note: 'It sits at the edge of your screen and reminds you to drink water while you work.',
+    guide: 'Tumbli is a water buddy. Like me, but a bottle!',
+    stack: ['Tauri 2', 'Rust', 'React', 'TypeScript', 'Vite'],
+    image: 'projects/tumbli',
+    links: [
+      { label: 'Microsoft Store', href: 'https://apps.microsoft.com/detail/9N6798TPR3KX' },
+      { label: 'Source', href: 'https://github.com/adrianniel/Tumbli' },
+    ],
+  },
+  {
+    slug: 'dagohoy',
+    name: 'Dagohoy Pharmacy',
+    year: '2026',
+    status: 'Live',
+    kind: 'Point of sale',
+    short: 'Sales, stock, batches and expiry dates for a real pharmacy counter.',
+    summary:
+      'Point-of-sale and inventory workspace for a pharmacy: barcode encoding, batch and expiry tracking, suppliers, and role-based screens for owners, admins and cashiers.',
+    featured:
+      'Point of sale and inventory for a pharmacy: barcodes, batch and expiry tracking, and screens for owners, admins and cashiers.',
+    note: 'Used behind a real counter every day.',
+    guide: 'This one runs a real pharmacy counter.',
+    stack: ['React', 'TypeScript', 'Vite', 'NestJS', 'MySQL'],
+    image: 'projects/dagohoy',
+    links: [
+      { label: 'Visit site', href: 'https://dagohoypharmacy.boncales.com/' },
+      { label: 'Source', href: 'https://github.com/adrianniel/Dagohoy-Pharmacy-Web' },
+    ],
+  },
   {
     slug: 'stockflow',
     name: 'StockFlow',
@@ -64,42 +121,14 @@ export const projects: Project[] = [
     ],
   },
   {
-    slug: 'tumbli',
-    name: 'Tumbli',
-    year: '2026',
-    status: 'Live',
-    kind: 'Windows app',
-    short: 'A floating water buddy that reminds you to drink and take breaks.',
-    summary:
-      'A floating water buddy for Windows. A little bottle with a face docks at the edge of the screen, fills up as you drink, and reminds you to take a break.',
-    note: 'It sits at the edge of your screen and reminds you to drink water while you work.',
-    guide: 'Tumbli is a water buddy. Like me, but a bottle!',
-    stack: ['Tauri 2', 'Rust', 'React', 'TypeScript', 'Vite'],
-    image: 'projects/tumbli',
-    links: [
-      { label: 'Microsoft Store', href: 'https://apps.microsoft.com/detail/9N6798TPR3KX' },
-      { label: 'Source', href: 'https://github.com/adrianniel/Tumbli' },
-    ],
-  },
-  {
-    slug: 'iqueue',
-    name: 'iQueue',
-    year: '2026',
-    status: 'In progress',
-    kind: 'Mobile + web',
-    short: 'Campus queues without the standing in line: app, portal and live board.',
-    summary:
-      'Queue management for campus offices: a student mobile app, an admin portal and a live display board, so nobody has to stand in line to wait.',
-    note: 'What I am building right now. Real students, real lines, real deadlines.',
-    guide: 'iQueue: so nobody has to stand in line.',
-    stack: ['Expo', 'React Native', 'Next.js', 'Express', 'Prisma', 'MariaDB'],
-    image: 'projects/iqueue',
-    links: [],
-  },
-  {
     slug: 'lisa',
     name: 'L.I.S.A.',
-    year: '2025',
+    year: '2025–2027',
+    tag: 'Collaborative project',
+    roles: [
+      { role: 'Backend developer (Assistant project leader)', period: 'Phase 3 · 2025–2026' },
+      { role: 'Front-end developer (Project developer)', period: 'Phase 4 · 2026–2027' },
+    ],
     status: 'Live',
     kind: 'Web system',
     short: "Irrigation surveys on a map, with reports and analysis for Bohol's farmers.",
@@ -110,26 +139,6 @@ export const projects: Project[] = [
     stack: ['React', 'Express', 'OpenLayers', 'MySQL'],
     image: 'projects/lisa',
     links: [{ label: 'Visit site', href: 'https://lisa.bisubilar.org/' }],
-  },
-  {
-    slug: 'dagohoy',
-    name: 'Dagohoy Pharmacy',
-    year: '2026',
-    status: 'Live',
-    kind: 'Point of sale',
-    short: 'Sales, stock, batches and expiry dates for a real pharmacy counter.',
-    summary:
-      'Point-of-sale and inventory workspace for a pharmacy: barcode encoding, batch and expiry tracking, suppliers, and role-based screens for owners, admins and cashiers.',
-    featured:
-      'Point of sale and inventory for a pharmacy: barcodes, batch and expiry tracking, and screens for owners, admins and cashiers.',
-    note: 'Used behind a real counter every day.',
-    guide: 'This one runs a real pharmacy counter.',
-    stack: ['React', 'TypeScript', 'Vite', 'NestJS', 'MySQL'],
-    image: 'projects/dagohoy',
-    links: [
-      { label: 'Visit site', href: 'https://dagohoypharmacy.boncales.com/' },
-      { label: 'Source', href: 'https://github.com/adrianniel/Dagohoy-Pharmacy-Web' },
-    ],
   },
 ]
 

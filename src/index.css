@@ -1528,3 +1528,19 @@ html.page-switch .draw-pending > .draw-paper {
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* ---------- A small tag on a project (e.g. "Collaborative project") ---------- */
+.project-tag {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 30%, transparent);
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--color-ink);
+}

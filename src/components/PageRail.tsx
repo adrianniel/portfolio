@@ -27,7 +27,7 @@ const PAGES: Page[] = [
   {
     name: 'work',
     n: '02',
-    label: 'Work',
+    label: 'Projects',
     icon: (
       <>
         <rect x="3.5" y="7" width="17" height="13" rx="2" />

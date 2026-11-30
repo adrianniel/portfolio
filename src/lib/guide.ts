@@ -57,7 +57,7 @@ const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.le
 const ON_SWITCH: Record<Section, string> = {
   home: 'Back to the start!',
   about: 'About Niel, coming up.',
-  work: 'To the work! The good part.',
+  work: 'To the projects! The good part.',
   certificates: 'Certificates. He did his homework.',
   contact: 'Contact! Good choice.',
   board: 'The Pinboard! What do people say about Niel?',

@@ -10,7 +10,9 @@ function titleOf(route: Route) {
     case 'home':
       return `${SITE} Garig · Full-stack developer`
     case 'project':
-      return `${projects.find((p) => p.slug === route.slug)?.name ?? 'Work'} · ${SITE}`
+      return `${projects.find((p) => p.slug === route.slug)?.name ?? 'Projects'} · ${SITE}`
+    case 'work':
+      return `Projects · ${SITE}`
     default:
       return `${route.name[0].toUpperCase()}${route.name.slice(1)} · ${SITE}`
   }
@@ -34,7 +36,7 @@ export function useRouteEffects(route: Route) {
       document.getElementById('main')?.focus({ preventScroll: true })
     }
     // The prerendered HTML is the home view; wait one frame so a deep link
-    // (#/work) has swapped in before it becomes visible.
+    // (#/projects) has swapped in before it becomes visible.
     const id = requestAnimationFrame(() => document.documentElement.classList.remove('deep-link'))
     return () => cancelAnimationFrame(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- key identifies the route

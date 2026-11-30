@@ -40,7 +40,7 @@ function WorkList() {
   return (
     <View
       number="02"
-      kicker="Selected work"
+      kicker="Projects"
       title="Things I have built."
       say="Everything Niel has built. Pick one!"
       next={{ label: 'Certificates', href: to({ name: 'certificates' }) }}
@@ -64,6 +64,7 @@ function WorkList() {
                   className="font-display block text-[clamp(1.6rem,4.2vw,2.3rem)] leading-none tracking-[-0.01em] transition-transform duration-500 ease-out-expo group-hover:translate-x-1.5">
                   {project.name}
                 </span>
+                {project.tag && <span className="project-tag mt-2.5">{project.tag}</span>}
                 <span className="mt-2.5 flex items-center gap-2 text-sm text-ink-soft">
                   <StatusDot project={project} />
                   <span className="truncate">
@@ -125,9 +126,9 @@ function ProjectView({ slug }: { slug: string }) {
 
   if (index < 0) {
     return (
-      <View number="02" kicker="Work" title="That project is not here.">
+      <View number="02" kicker="Projects" title="That project is not here.">
         <a href={to({ name: 'work' })} className="underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
-          See all work →
+          See all projects →
         </a>
       </View>
     )
@@ -159,7 +160,7 @@ function ProjectView({ slug }: { slug: string }) {
         <span aria-hidden="true" className="transition-transform duration-500 ease-out-expo group-hover:-translate-x-1">
           ←
         </span>
-        All work
+        All projects
       </a>
       <View
         number={pad(index + 1)}
@@ -172,9 +173,10 @@ function ProjectView({ slug }: { slug: string }) {
             : { label: 'Certificates', href: to({ name: 'certificates' }) }
         }
       >
-        <p className="label -mt-6 mb-10 flex items-center gap-2">
+        <p className="label -mt-6 mb-10 flex flex-wrap items-center gap-x-2 gap-y-2">
           <StatusDot project={project} />
           {project.status} · {project.year}
+          {project.tag && <span className="project-tag ml-2">{project.tag}</span>}
         </p>
 
         {primary ? (
@@ -198,6 +200,19 @@ function ProjectView({ slug }: { slug: string }) {
           </div>
 
           <div className="space-y-6">
+            {project.roles && (
+              <div data-say="Niel's part in the team." data-perch="text">
+                <p className="label mb-1.5">My role</p>
+                <ul className="space-y-2.5">
+                  {project.roles.map((r) => (
+                    <li key={r.period} className="text-[0.95rem] leading-snug">
+                      {r.role}
+                      <span className="mt-0.5 block text-sm text-ink-soft">{r.period}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div data-say="Built with all of this." data-perch="text">
               <p className="label mb-1.5">Built with</p>
               <p className="text-[0.95rem] leading-snug">{project.stack.join(' · ')}</p>

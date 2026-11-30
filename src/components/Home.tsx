@@ -65,7 +65,7 @@ export function Home() {
           </span>
         </a>
         <a href={to({ name: 'work' })} className="text-[0.95rem] underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
-          or skip to the work
+          or skip to the projects
         </a>
       </div>
 

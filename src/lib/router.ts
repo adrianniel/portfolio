@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 /**
- * A tiny hash router: one view at a time, shareable links (#/work/tumbli),
+ * A tiny hash router: one view at a time, shareable links (#/projects/tumbli),
  * working back/forward buttons, and no server setup on GitHub Pages.
  * Hashes that do not start with "#/" (like #main) leave the route alone.
  */
@@ -29,6 +29,8 @@ function parse(hash: string): Route | null {
     case 'contact':
     case 'board':
       return { name: first }
+    // The section is called Projects; old #/work links still land there.
+    case 'projects':
     case 'work':
       return second ? { name: 'project', slug: second } : { name: 'work' }
     default:
@@ -65,7 +67,9 @@ export function to(route: Route): string {
     case 'home':
       return '#/'
     case 'project':
-      return `#/work/${encodeURIComponent(route.slug)}`
+      return `#/projects/${encodeURIComponent(route.slug)}`
+    case 'work':
+      return '#/projects'
     default:
       return `#/${route.name}`
   }

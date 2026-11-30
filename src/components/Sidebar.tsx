@@ -12,7 +12,7 @@ type Item = { name: Exclude<RouteName, 'project'>; n: string; label: string; cou
 const NAV: Item[] = [
   { name: 'home', n: '00', label: 'Home' },
   { name: 'about', n: '01', label: 'About' },
-  { name: 'work', n: '02', label: 'Work', count: projects.length },
+  { name: 'work', n: '02', label: 'Projects', count: projects.length },
   { name: 'certificates', n: '03', label: 'Certificates', count: certificates.length },
   { name: 'contact', n: '04', label: 'Contact' },
   { name: 'board', n: '05', label: 'Pinboard' },
