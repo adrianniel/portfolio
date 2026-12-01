@@ -283,10 +283,12 @@
     opacity: 0.12;
   }
 
+  /* Each wing is its own 40×40 SVG, turned whole around the shoulder (20.5, 17.5),
+     on its own layer so the beat never repaints the page. */
   .hb-wing {
     opacity: 0.55;
-    transform-box: view-box;
     transform-origin: 20.5px 17.5px;
+    will-change: transform;
   }
 
   .hb-wing-a {

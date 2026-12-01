@@ -27,8 +27,9 @@ const DAMPING = 3.1 // air and friction slowing it down
 const MAX_DEG = 9
 
 /**
- * Makes `target` swing when `source` receives a gust. Writes --sway (rotation
- * around the pin) and --flutter (a tilt towards the board) on `target`.
+ * Makes `target` swing when `source` receives a gust: a turn around the pin and
+ * a flutter towards the board, written straight to its transform. (Not as CSS
+ * variables: those are inherited, so every frame restyled the whole print.)
  */
 export function useWindSway(source: RefObject<HTMLElement | null>, target: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -50,12 +51,10 @@ export function useWindSway(source: RefObject<HTMLElement | null>, target: RefOb
       angle = Math.max(-MAX_DEG, Math.min(MAX_DEG, angle + velocity * dt))
       const ft = (now - flutterAt) / 1000
       const f = flutter * Math.exp(-ft / 0.5) * Math.sin(ft * Math.PI * 2 * 3.1)
-      el.style.setProperty('--sway', `${angle.toFixed(3)}deg`)
-      el.style.setProperty('--flutter', `${f.toFixed(3)}deg`)
+      el.style.transform = `rotate(${angle.toFixed(3)}deg) rotateX(${f.toFixed(3)}deg)`
       // Sleep once it has settled.
       if (Math.abs(angle) < 0.02 && Math.abs(velocity) < 0.05 && ft > 1.5) {
-        el.style.setProperty('--sway', '0deg')
-        el.style.setProperty('--flutter', '0deg')
+        el.style.transform = ''
         raf = 0
         return
       }
