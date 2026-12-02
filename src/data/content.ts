@@ -44,6 +44,8 @@ export type Project = {
   stack: string[]
   image: ImageKey
   links: { label: string; href: string }[]
+  /** Videos about it, shown on its page: files under public/video/. */
+  videos?: { title: string; note?: string; src: string; poster: string; portrait?: boolean }[]
 }
 
 export const projects: Project[] = [
@@ -60,6 +62,9 @@ export const projects: Project[] = [
     guide: 'iQueue: so nobody has to stand in line.',
     stack: ['Expo', 'React Native', 'Next.js', 'Express', 'Prisma', 'MariaDB'],
     image: 'projects/iqueue',
+    videos: [
+      { title: 'The iQueue pitch', note: 'What it is and why campus offices need it', src: '/video/iqueue-pitch.mp4', poster: '/video/iqueue-pitch.jpg' },
+    ],
     links: [],
   },
   {
@@ -75,6 +80,10 @@ export const projects: Project[] = [
     guide: 'Tumbli is a water buddy. Like me, but a bottle!',
     stack: ['Tauri 2', 'Rust', 'React', 'TypeScript', 'Vite'],
     image: 'projects/tumbli',
+    videos: [
+      { title: 'First release', note: 'Tumbli arrives on the Microsoft Store', src: '/video/tumbli-release.mp4', poster: '/video/tumbli-release.jpg', portrait: true },
+      { title: 'Newest update', note: "What's new in Tumbli", src: '/video/tumbli-update.mp4', poster: '/video/tumbli-update.jpg', portrait: true },
+    ],
     links: [
       { label: 'Microsoft Store', href: 'https://apps.microsoft.com/detail/9N6798TPR3KX' },
       { label: 'Source', href: 'https://github.com/adrianniel/Tumbli' },

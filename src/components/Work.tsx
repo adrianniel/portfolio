@@ -6,6 +6,7 @@ import { to } from '../lib/router'
 import { Reveal } from './Reveal'
 import { DrawImage } from './DrawImage'
 import { View } from './View'
+import { ProjectVideos } from './ProjectVideos'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const host = (href: string) => new URL(href).hostname.replace(/^www\./, '')
@@ -244,6 +245,8 @@ function ProjectView({ slug }: { slug: string }) {
             </div>
           </div>
         </div>
+
+        {project.videos && <ProjectVideos videos={project.videos} />}
       </View>
     </>
   )
