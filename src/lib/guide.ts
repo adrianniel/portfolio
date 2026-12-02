@@ -104,8 +104,8 @@ const PECKS = ['*peck!*', 'Take that!', '*peck peck*']
 const RELEASED = ['Hmph. Rude.', "Finally! I'm telling everyone about this.", 'Never do that again. …Okay, maybe once.', "I'm fine. I'm FINE."]
 
 /*
- * On the Pinboard, while she sits around, Pako shares facts about Niel, one
- * every so often, each once before any comes round again.
+ * On the About page and the Pinboard, while she sits around, Pako shares facts
+ * about Niel, one every so often, each once before any comes round again.
  */
 const FACTS = [
   'Niel plays the guitar.',
@@ -129,7 +129,9 @@ const FACTS = [
   'Niel was born in Mandaue City, Cebu.',
 ]
 const FACT_OPENERS = ['Fun fact: ', 'Did you know? ', '']
-/** The first fact comes this soon after arriving on the Pinboard, then one every FACT_EVERY ms or so. */
+/** The pages where she tells them. */
+const FACT_SECTIONS: readonly Section[] = ['about', 'board']
+/** The first fact comes this soon after arriving on one of those pages, then one every FACT_EVERY ms or so. */
 const FACT_FIRST = 6000
 const FACT_EVERY = 11000
 
@@ -1063,12 +1065,13 @@ export class GuideController {
 
   // --- talking -------------------------------------------------------------------
 
-  /** On the Pinboard: a fact about Niel now and then, while she is sitting still. */
+  /** On the About page and the Pinboard: a fact about Niel now and then, while she is sitting still. */
   private scheduleFact(ms: number) {
     clearTimeout(this.factTimer)
-    if (this.section !== 'board') return
+    const here = () => this.section !== null && FACT_SECTIONS.includes(this.section)
+    if (!here()) return
     this.factTimer = window.setTimeout(() => {
-      if (this.section !== 'board') return
+      if (!here()) return
       // Busy (flying, held, talking) or asleep: try again a little later.
       if (this.night || this.asleep || this.flight || this.held || this.bubble.classList.contains('is-shown')) {
         this.scheduleFact(2500)
