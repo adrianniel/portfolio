@@ -103,6 +103,36 @@ const STRUGGLE = [
 const PECKS = ['*peck!*', 'Take that!', '*peck peck*']
 const RELEASED = ['Hmph. Rude.', "Finally! I'm telling everyone about this.", 'Never do that again. …Okay, maybe once.', "I'm fine. I'm FINE."]
 
+/*
+ * On the Pinboard, while she sits around, Pako shares facts about Niel, one
+ * every so often, each once before any comes round again.
+ */
+const FACTS = [
+  'Niel plays the guitar.',
+  'Niel loves to sing. Ask him for a song!',
+  'People keep spelling it "Neil". It\'s Niel!',
+  'Niel is the middle child of three siblings.',
+  'Niel is an ambivert: a bit of a people person, a bit of a quiet one.',
+  'Niel used to love making digital art.',
+  "Niel's favorite singer? Bruno Mars.",
+  'Niel loves plain shirts. No logos needed.',
+  'Niel is a full state scholar.',
+  'Niel is a night owl. I am not.',
+  "Niel's dream country to visit is Switzerland.",
+  'Niel graduated valedictorian in elementary school.',
+  'Niel loves editing videos.',
+  'Niel loves photography too.',
+  'Niel started coding on his phone in high school. His friend called him crazy.',
+  "Niel is a consistent dean's lister.",
+  'Niel graduated with high honors in high school.',
+  "Niel's favorite fruit is durian. Yes, durian.",
+  'Niel was born in Mandaue City, Cebu.',
+]
+const FACT_OPENERS = ['Fun fact: ', 'Did you know? ', '']
+/** The first fact comes this soon after arriving on the Pinboard, then one every FACT_EVERY ms or so. */
+const FACT_FIRST = 6000
+const FACT_EVERY = 11000
+
 /** Clicks closer together than this count as pestering. */
 const PESTER_WINDOW_MS = 9000
 
@@ -273,6 +303,9 @@ export class GuideController {
   /** True until her first flight: the page has only just opened. */
   private fresh = true
   private sleepTimer = 0
+  private factTimer = 0
+  /** Facts not said yet this round, in a shuffled order. */
+  private facts: string[] = []
   private pokes = 0
   private lastPoke = -Infinity
   private introIndex = 0
@@ -330,6 +363,7 @@ export class GuideController {
   }
 
   destroy() {
+    clearTimeout(this.factTimer)
     window.removeEventListener('scroll', this.onScroll)
     window.removeEventListener('resize', this.onScroll)
     window.removeEventListener('pointermove', this.onPointerMove)
@@ -350,6 +384,7 @@ export class GuideController {
     this.seen.clear()
     clearTimeout(this.nextTimer)
     clearTimeout(this.startTimer)
+    this.scheduleFact(FACT_FIRST)
     if (this.night) return // asleep in the nest; the page can change without her
 
     if (first) {
@@ -1027,6 +1062,25 @@ export class GuideController {
   }
 
   // --- talking -------------------------------------------------------------------
+
+  /** On the Pinboard: a fact about Niel now and then, while she is sitting still. */
+  private scheduleFact(ms: number) {
+    clearTimeout(this.factTimer)
+    if (this.section !== 'board') return
+    this.factTimer = window.setTimeout(() => {
+      if (this.section !== 'board') return
+      // Busy (flying, held, talking) or asleep: try again a little later.
+      if (this.night || this.asleep || this.flight || this.held || this.bubble.classList.contains('is-shown')) {
+        this.scheduleFact(2500)
+        return
+      }
+      if (!this.facts.length) this.facts = [...FACTS].sort(() => Math.random() - 0.5)
+      const fact = this.facts.pop()!
+      this.act('look', 900)
+      this.say(pick(FACT_OPENERS) + fact)
+      this.scheduleFact(FACT_EVERY + Math.random() * 4000)
+    }, ms)
+  }
 
   private say(line: string) {
     clearTimeout(this.hideTimer)
