@@ -246,6 +246,7 @@ function ProjectView({ slug }: { slug: string }) {
           </div>
         </div>
 
+        {project.photos && <ProjectVideos videos={project.photos} kind="photo" heading="Behind the scenes" />}
         {project.videos && <ProjectVideos videos={project.videos} />}
       </View>
     </>

@@ -46,6 +46,8 @@ export type Project = {
   links: { label: string; href: string }[]
   /** Videos about it, shown on its page: files under public/video/. */
   videos?: { title: string; note?: string; src: string; poster: string; portrait?: boolean }[]
+  /** Behind-the-scenes photos (files under public/img/bts/): `poster` is the small one. */
+  photos?: { title: string; note?: string; src: string; poster: string; portrait?: boolean }[]
 }
 
 export const projects: Project[] = [
@@ -62,6 +64,11 @@ export const projects: Project[] = [
     guide: 'iQueue: so nobody has to stand in line.',
     stack: ['Expo', 'React Native', 'Next.js', 'Express', 'Prisma', 'MariaDB'],
     image: 'projects/iqueue',
+    photos: [
+      { title: 'Prototyping', note: 'Mapping every screen and flow first', src: '/img/bts/iqueue-1.webp', poster: '/img/bts/iqueue-1-thumb.webp', portrait: true },
+      { title: 'The app design', note: 'From welcome screen to dashboard', src: '/img/bts/iqueue-2.webp', poster: '/img/bts/iqueue-2-thumb.webp', portrait: true },
+      { title: 'Testing on devices', note: 'One queue, live on phones and a tablet', src: '/img/bts/iqueue-3.webp', poster: '/img/bts/iqueue-3-thumb.webp', portrait: true },
+    ],
     videos: [
       { title: 'The iQueue pitch', note: 'What it is and why campus offices need it', src: '/video/iqueue-pitch.mp4', poster: '/video/iqueue-pitch.jpg' },
     ],

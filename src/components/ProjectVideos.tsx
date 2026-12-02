@@ -3,6 +3,7 @@ import type { Project } from '../data/content'
 import { prefersReducedMotion } from '../lib/useInView'
 
 type Video = NonNullable<Project['videos']>[number]
+type Kind = 'video' | 'photo'
 
 // The same motion as the certificate viewer: a soft zoom out of the
 // thumbnail, and an easy glide back into it.
@@ -46,10 +47,12 @@ function PlayMark() {
  * its thumbnail, like the certificates, and starts playing; closing glides it
  * back. Nothing is downloaded until a thumbnail is pressed.
  */
-export function ProjectVideos({ videos }: { videos: Video[] }) {
+export function ProjectVideos({ videos, kind = 'video', heading }: { videos: Video[]; kind?: Kind; heading?: string }) {
+  const photo = kind === 'photo'
+  const id = photo ? 'project-photos' : 'project-videos'
   const dialog = useRef<HTMLDialogElement>(null)
   const panel = useRef<HTMLDivElement>(null)
-  const player = useRef<HTMLVideoElement>(null)
+  const player = useRef<HTMLVideoElement & HTMLImageElement>(null)
   const meta = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLElement | null>(null)
   const closing = useRef(false)
@@ -74,7 +77,7 @@ export function ProjectVideos({ videos }: { videos: Video[] }) {
     if (!open || !d || d.open) return
     d.classList.remove('is-closing')
     d.showModal()
-    void player.current?.play().catch(() => undefined)
+    if (!photo) void player.current?.play().catch(() => undefined)
     const t = thumb.current
     if (!t || !panel.current || !player.current || prefersReducedMotion()) return
     const { transform } = fromThumb(panel.current, player.current, t)
@@ -92,13 +95,13 @@ export function ProjectVideos({ videos }: { videos: Video[] }) {
   const close = () => {
     const d = dialog.current
     if (!d?.open || closing.current) return
-    player.current?.pause()
+    if (!photo) player.current?.pause()
     const t = thumb.current
     const done = () => {
       closing.current = false
       // Stop the download too, not just the sound.
       const v = player.current
-      if (v) {
+      if (v && !photo) {
         v.removeAttribute('src')
         v.load()
       }
@@ -134,13 +137,13 @@ export function ProjectVideos({ videos }: { videos: Video[] }) {
   }
 
   return (
-    <section aria-labelledby="project-videos" className="mt-16">
-      <h2 id="project-videos" className="label mb-4" data-say="Press play! He made these." data-perch="text">
-        {videos.length === 1 ? 'Video' : 'Videos'}
+    <section aria-labelledby={id} className="mt-16">
+      <h2 id={id} className="label mb-4" data-say={photo ? 'How it got built. Tap one!' : 'Press play! He made these.'} data-perch="text">
+        {heading ?? (videos.length === 1 ? 'Video' : 'Videos')}
       </h2>
       <ul className="flex flex-wrap items-start gap-x-6 gap-y-8">
         {videos.map((v) => (
-          <li key={v.src} className={v.portrait ? 'w-[7.5rem]' : 'w-[15rem]'}>
+          <li key={v.src} className={v.portrait ? (photo ? 'w-[8.5rem]' : 'w-[7.5rem]') : 'w-[15rem]'}>
             <button
               type="button"
               onClick={(e) => {
@@ -148,17 +151,17 @@ export function ProjectVideos({ videos }: { videos: Video[] }) {
                 setOpen(v)
               }}
               // Pointing at it (or touching it) starts fetching the start of the video already.
-              onPointerEnter={() => warm(v.src)}
-              onPointerDown={() => warm(v.src)}
+              onPointerEnter={() => !photo && warm(v.src)}
+              onPointerDown={() => !photo && warm(v.src)}
               className="group block w-full text-left"
-              aria-label={`Play video: ${v.title}`}
+              aria-label={photo ? `View photo: ${v.title}` : `Play video: ${v.title}`}
             >
               <span
                 data-video-thumb
-                className={`relative block overflow-hidden rounded-[3px] bg-ink/10 ring-1 ring-ink/15 transition-[box-shadow,translate] duration-500 ease-out-expo group-hover:-translate-y-0.5 group-hover:ring-ink/40 ${v.portrait ? 'aspect-[9/16]' : 'aspect-video'}`}
+                className={`relative block overflow-hidden rounded-[3px] bg-ink/10 ring-1 ring-ink/15 transition-[box-shadow,translate] duration-500 ease-out-expo group-hover:-translate-y-0.5 group-hover:ring-ink/40 ${v.portrait ? (photo ? 'aspect-[3/4]' : 'aspect-[9/16]') : 'aspect-video'}`}
               >
                 <img src={v.poster} alt="" loading="lazy" decoding="async" className="block size-full object-cover" />
-                <PlayMark />
+                {!photo && <PlayMark />}
               </span>
               <span className="mt-3 block text-[0.95rem] leading-snug">{v.title}</span>
               {v.note && <span className="mt-0.5 block text-sm leading-snug text-ink-soft">{v.note}</span>}
@@ -176,26 +179,39 @@ export function ProjectVideos({ videos }: { videos: Video[] }) {
           close()
         }}
         onClick={(e) => e.target === e.currentTarget && close()}
-        aria-label={open ? `Video: ${open.title}` : 'Video'}
+        aria-label={open ? `${photo ? 'Photo' : 'Video'}: ${open.title}` : photo ? 'Photo' : 'Video'}
         className={`cert-dialog m-auto max-w-none overflow-visible bg-transparent p-0 ${
-          open?.portrait ? 'w-[min(calc(82dvh*9/16),calc(100vw-2rem))]' : 'w-[min(64rem,calc(100vw-2rem))]'
+          open?.portrait ? (photo ? 'w-[min(calc(82dvh*3/4),calc(100vw-2rem))]' : 'w-[min(calc(82dvh*9/16),calc(100vw-2rem))]') : 'w-[min(64rem,calc(100vw-2rem))]'
         }`}
       >
         {open && (
           <div ref={panel} className="origin-top-left will-change-transform">
-            <video
-              ref={player}
-              key={open.src}
-              src={open.src}
-              poster={open.poster}
-              controls
-              playsInline
-              preload="auto"
-              className={`block w-full rounded-[3px] bg-black shadow-[0_40px_90px_-30px_rgb(0_0_0/0.6)] ${open.portrait ? 'aspect-[9/16]' : 'aspect-video'}`}
-            />
+            {photo ? (
+              <img
+                ref={player}
+                key={open.src}
+                src={open.src}
+                alt={open.title}
+                className="block aspect-[3/4] w-full rounded-[3px] bg-black object-cover shadow-[0_40px_90px_-30px_rgb(0_0_0/0.6)]"
+              />
+            ) : (
+              <video
+                ref={player}
+                key={open.src}
+                src={open.src}
+                poster={open.poster}
+                controls
+                playsInline
+                preload="auto"
+                className={`block w-full rounded-[3px] bg-black shadow-[0_40px_90px_-30px_rgb(0_0_0/0.6)] ${open.portrait ? 'aspect-[9/16]' : 'aspect-video'}`}
+              />
+            )}
             {/* Fixed light text: the dimmed room behind is dark in either theme. */}
             <div ref={meta} className="mt-3 flex flex-wrap items-center justify-between gap-3 px-1">
-              <p className="label text-[#f2ebdc]/80!">{open.title}</p>
+              <p className="label text-[#f2ebdc]/80!">
+                {open.title}
+                {photo && open.note ? ` · ${open.note}` : ''}
+              </p>
               <button type="button" onClick={close} className="label text-[#f2ebdc]/80! hover:text-[#f2ebdc]!" autoFocus>
                 Close ✕
               </button>
