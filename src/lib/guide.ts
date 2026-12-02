@@ -122,7 +122,7 @@ const FACTS = [
   'Niel graduated valedictorian in elementary school.',
   'Niel loves editing videos.',
   'Niel loves photography too.',
-  'Niel started coding on his phone in high school. His friend called him crazy.',
+  'Niel started coding on his phone in high school.',
   "Niel is a consistent dean's lister.",
   'Niel graduated with high honors in high school.',
   "Niel's favorite fruit is durian. Yes, durian.",

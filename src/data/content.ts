@@ -14,12 +14,15 @@ export const profile = {
 }
 
 export const stack: { group: string; items: string[] }[] = [
-  { group: 'Languages', items: ['TypeScript', 'JavaScript', 'SQL', 'C++', 'PHP', 'Rust'] },
-  { group: 'Web', items: ['React', 'Next.js', 'Tailwind CSS', 'Vite'] },
-  { group: 'Mobile & desktop', items: ['Expo', 'React Native', 'Tauri'] },
-  { group: 'Backend', items: ['Node.js', 'Express', 'NestJS', 'Prisma'] },
-  { group: 'Data', items: ['MySQL', 'MariaDB'] },
+  { group: 'Languages', items: ['TypeScript', 'JavaScript', 'Java', 'C', 'C++', 'Python', 'PHP', 'Rust', 'Dart', 'SQL'] },
+  { group: 'Frontend', items: ['React', 'Next.js', 'Tailwind CSS', 'Vite', 'HTML', 'CSS'] },
+  { group: 'Mobile & desktop', items: ['React Native', 'Expo', 'Flutter', 'Tauri'] },
+  { group: 'Backend', items: ['Node.js', 'Express', 'NestJS', 'Prisma', 'REST APIs'] },
+  { group: 'Databases', items: ['MySQL', 'MariaDB', 'PostgreSQL', 'Supabase'] },
   { group: 'Testing', items: ['Vitest', 'Jest', 'Supertest'] },
+  { group: 'Deploy & hosting', items: ['Git', 'GitHub', 'Vercel', 'Hostinger', 'Docker', 'Cloudflare'] },
+  { group: 'Tools', items: ['VS Code', 'Android Studio', 'Notion'] },
+  { group: 'Design & media', items: ['Figma', 'Photoshop', 'CapCut'] },
 ]
 
 export type Project = {
