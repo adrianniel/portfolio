@@ -78,6 +78,15 @@ export const images = {
     "width": 1920,
     "height": 1200
   },
+  "certificates/bisu-programming-contest": {
+    "base": "img/certificates/bisu-programming-contest",
+    "widths": [
+      600,
+      1400
+    ],
+    "width": 2545,
+    "height": 1988
+  },
   "certificates/codechum-cpp-data-structures": {
     "base": "img/certificates/codechum-cpp-data-structures",
     "widths": [

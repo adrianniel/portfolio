@@ -130,7 +130,7 @@ export function Certificates() {
     >
       <ul className="grid gap-x-8 gap-y-14 sm:grid-cols-2">
         {certificates.map((cert) => (
-          <li key={cert.verify}>
+          <li key={cert.image}>
             <button
               type="button"
               onClick={(e) => show(cert, e.currentTarget.querySelector<HTMLElement>('[data-cert-thumb]') ?? e.currentTarget)}
@@ -197,15 +197,17 @@ export function Certificates() {
                 {open.issuer} · {open.date}
               </p>
               <div className="flex items-center gap-5">
-                <a
-                  href={open.verify}
-                  target="_blank"
-                  rel="noopener"
-                  className="text-sm underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
-                >
-                  Verify <span aria-hidden="true">↗</span>
-                  <span className="sr-only">(opens in a new tab)</span>
-                </a>
+                {open.verify && (
+                  <a
+                    href={open.verify}
+                    target="_blank"
+                    rel="noopener"
+                    className="text-sm underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
+                  >
+                    Verify <span aria-hidden="true">↗</span>
+                    <span className="sr-only">(opens in a new tab)</span>
+                  </a>
+                )}
                 <button type="button" onClick={close} className="label hover:text-ink" autoFocus>
                   Close ✕
                 </button>

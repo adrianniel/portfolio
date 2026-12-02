@@ -157,10 +157,18 @@ export type Certificate = {
   detail: string
   date: string
   image: ImageKey
-  verify: string
+  /** A link to check it online; awards on paper have none. */
+  verify?: string
 }
 
 export const certificates: Certificate[] = [
+  {
+    title: '2nd Place, Programming Contest',
+    issuer: 'BISU Computing Society',
+    detail: 'Junior category · BISU Bilar Campus',
+    date: 'Nov 2024',
+    image: 'certificates/bisu-programming-contest',
+  },
   {
     title: 'Information Management',
     issuer: 'CodeChum',
