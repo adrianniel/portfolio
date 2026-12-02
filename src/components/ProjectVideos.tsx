@@ -20,6 +20,14 @@ function fromThumb(panel: HTMLElement, video: HTMLElement, thumb: HTMLElement) {
   return { transform: `translate(${x}px, ${y}px) scale(${s})`, scale: s }
 }
 
+/** Fetches the first part of a video (its index and first seconds) so pressing play starts sooner. */
+const warmed = new Set<string>()
+function warm(src: string) {
+  if (warmed.has(src)) return
+  warmed.add(src)
+  void fetch(src, { headers: { Range: 'bytes=0-1048575' } }).catch(() => warmed.delete(src))
+}
+
 function PlayMark() {
   return (
     <span
@@ -88,6 +96,12 @@ export function ProjectVideos({ videos }: { videos: Video[] }) {
     const t = thumb.current
     const done = () => {
       closing.current = false
+      // Stop the download too, not just the sound.
+      const v = player.current
+      if (v) {
+        v.removeAttribute('src')
+        v.load()
+      }
       d.close()
       d.classList.remove('is-closing')
       if (t) t.style.visibility = ''
@@ -133,6 +147,9 @@ export function ProjectVideos({ videos }: { videos: Video[] }) {
                 thumb.current = e.currentTarget.querySelector<HTMLElement>('[data-video-thumb]') ?? e.currentTarget
                 setOpen(v)
               }}
+              // Pointing at it (or touching it) starts fetching the start of the video already.
+              onPointerEnter={() => warm(v.src)}
+              onPointerDown={() => warm(v.src)}
               className="group block w-full text-left"
               aria-label={`Play video: ${v.title}`}
             >
