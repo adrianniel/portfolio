@@ -129,6 +129,32 @@ const FACTS = [
   'Niel was born in Mandaue City, Cebu.',
 ]
 const FACT_OPENERS = ['Fun fact: ', 'Did you know? ', '']
+
+/*
+ * On those pages a click squeezes a fact out of her, and the more you poke
+ * the more desperately she talks. Picked up, she bargains for her freedom,
+ * and once let go she keeps her promise.
+ */
+const SQUEEZED = [
+  // A poke or two: she gives in easily.
+  ['Okay, okay! ', 'You want a fact? Here: ', 'Alright, one fact: ', 'Psst, between us: '],
+  // Keeps poking: she talks faster.
+  ['Fine! ', "Again?! Okay: ", "Stop poking, I'll talk! ", 'Ugh, fine: ', 'Ow! Okay, okay: '],
+  // Pestering: she spills everything.
+  ["OKAY OKAY I'LL TALK! ", 'Mercy! ', "I'll tell you everything! ", 'No more pokes, please! ', 'I CRACKED. '],
+] as const
+const BARGAIN_GRABBED = [
+  "HEY! Put me down and I'll tell you something about Niel!",
+  "Let go! I promise I'll tell you more about Niel!",
+  "Okay, deal: you put me down, I tell you a secret.",
+]
+const BARGAIN = [
+  "I'll spill everything! Just put me down!",
+  'Put me down and you get another fact. Promise!',
+  "I know things about Niel! Let me go and I'll talk!",
+  "Deal? Deal! Now let go!",
+  'I promise, pinky promise! …I have no pinky. Still!',
+]
 /** The pages where she tells them. */
 const FACT_SECTIONS: readonly Section[] = ['about', 'board']
 /** The first fact comes this soon after arriving on one of those pages, then one every FACT_EVERY ms or so. */
@@ -414,6 +440,15 @@ export class GuideController {
     const now = performance.now()
     this.pokes = now - this.lastPoke < PESTER_WINDOW_MS ? this.pokes + 1 : 0
     this.lastPoke = now
+    if (this.tellsFacts) {
+      const level = this.pokes < 2 ? 0 : this.pokes < 5 ? 1 : 2
+      this.act(level === 0 ? 'buzz' : 'ruffle', level === 0 ? 650 : 600)
+      this.say(pick(SQUEEZED[level]) + this.nextFact())
+      // The next one on her own waits a while: she just told one.
+      this.scheduleFact(FACT_EVERY + Math.random() * 4000)
+      this.scheduleNext(9000)
+      return
+    }
     if (this.pokes < 2) {
       // Polite: a little buzz and something about herself.
       this.act('buzz', 650)
@@ -653,9 +688,10 @@ export class GuideController {
     h.dx = clamp(this.pos.x - h.x, -14, 14)
     h.dy = clamp(this.pos.y - h.y, 6, 26)
 
-    this.say(pick(wasAsleep ? WOKEN : GRABBED))
+    const bargaining = this.tellsFacts && !wasAsleep
+    this.say(pick(wasAsleep ? WOKEN : bargaining ? BARGAIN_GRABBED : GRABBED))
     clearInterval(this.talkTimer)
-    this.talkTimer = window.setInterval(() => this.say(pick(STRUGGLE)), 2100)
+    this.talkTimer = window.setInterval(() => this.say(pick(bargaining ? BARGAIN : STRUGGLE)), 2100)
     this.schedulePeck()
 
     const loop = () => {
@@ -711,7 +747,8 @@ export class GuideController {
     this.bird.classList.remove('is-held')
     this.bird.classList.add('is-flying')
     this.setTilt(-6)
-    this.say(pick(RELEASED))
+    this.say(this.tellsFacts && !this.night ? `A deal's a deal: ${this.nextFact()}` : pick(RELEASED))
+    if (this.tellsFacts) this.scheduleFact(FACT_EVERY + Math.random() * 4000)
     this.act('ruffle', 600)
 
     const back = this.night ? this.home : this.returnTo
@@ -1065,6 +1102,17 @@ export class GuideController {
 
   // --- talking -------------------------------------------------------------------
 
+  /** True on the pages where she tells facts about Niel. */
+  private get tellsFacts() {
+    return this.section !== null && FACT_SECTIONS.includes(this.section)
+  }
+
+  /** The next fact from the shuffled bag (refilled once all have been told). */
+  private nextFact() {
+    if (!this.facts.length) this.facts = [...FACTS].sort(() => Math.random() - 0.5)
+    return this.facts.pop()!
+  }
+
   /** On the About page and the Pinboard: a fact about Niel now and then, while she is sitting still. */
   private scheduleFact(ms: number) {
     clearTimeout(this.factTimer)
@@ -1077,8 +1125,7 @@ export class GuideController {
         this.scheduleFact(2500)
         return
       }
-      if (!this.facts.length) this.facts = [...FACTS].sort(() => Math.random() - 0.5)
-      const fact = this.facts.pop()!
+      const fact = this.nextFact()
       this.act('look', 900)
       this.say(pick(FACT_OPENERS) + fact)
       this.scheduleFact(FACT_EVERY + Math.random() * 4000)
