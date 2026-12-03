@@ -19,18 +19,6 @@ const NAV: Item[] = [
   { name: 'board', n: '05', label: 'Pinboard' },
 ]
 
-function Status() {
-  return (
-    <p className="label flex items-center gap-2">
-      <span className="relative flex size-2" aria-hidden="true">
-        <span className="absolute inline-flex size-full animate-ping rounded-full bg-ink opacity-40 motion-reduce:hidden" />
-        <span className="relative inline-flex size-2 rounded-full bg-ink" />
-      </span>
-      {profile.status}
-    </p>
-  )
-}
-
 function NavList({ active, large = false, onNavigate }: { active: RouteName; large?: boolean; onNavigate?: () => void }) {
   return (
     <ol className={large ? 'space-y-2' : 'space-y-0.5'}>
@@ -115,7 +103,6 @@ export function Sidebar({ route }: { route: Route }) {
 
         <div className="mt-auto space-y-5">
           <PresenceSummary />
-          <Status />
           <p className="label">
             Bohol, PH · <Clock timeZone={profile.timeZone} />
           </p>
@@ -165,8 +152,7 @@ export function Sidebar({ route }: { route: Route }) {
           </nav>
           <div className="mt-auto space-y-4 pb-4">
             <PresenceSummary />
-            <Status />
-            <p className="label">
+              <p className="label">
               Bohol, PH · <Clock timeZone={profile.timeZone} />
             </p>
             <SocialIcons large />
