@@ -22,7 +22,7 @@ export const stack: { group: string; items: string[] }[] = [
   { group: 'Testing', items: ['Vitest', 'Jest', 'Supertest'] },
   { group: 'Deploy & hosting', items: ['Git', 'GitHub', 'Vercel', 'Hostinger', 'Docker', 'Cloudflare'] },
   { group: 'Tools', items: ['VS Code', 'Android Studio', 'Notion'] },
-  { group: 'Design & media', items: ['Figma', 'Photoshop', 'CapCut'] },
+  { group: 'Design & media', items: ['Figma', 'Canva', 'Photoshop', 'CapCut', 'DaVinci Resolve'] },
 ]
 
 export type Project = {
