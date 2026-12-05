@@ -8,7 +8,7 @@ const SITE = 'Niel Adrian'
 function titleOf(route: Route) {
   switch (route.name) {
     case 'home':
-      return `${SITE} Garig · Full-stack developer`
+      return `${SITE} Garig · Developer`
     case 'project':
       return `${projects.find((p) => p.slug === route.slug)?.name ?? 'Projects'} · ${SITE}`
     case 'work':
