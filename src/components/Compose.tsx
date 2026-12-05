@@ -5,7 +5,8 @@ import type { Note, NoteColor } from '../lib/board'
 import { setTyping } from '../lib/presence'
 
 /*
- * Saying something about Niel: 1) your name (required), 2) the message and
+ * Saying something about Niel: 1) your name (optional: left blank it is
+ * signed "Anonymous"), 2) the message and
  * a paper colour, 3) a click on the board to pin it.
  */
 
@@ -20,6 +21,7 @@ export type Placing = {
 }
 
 const NAME_KEY = 'pinboard-name'
+const ANONYMOUS = 'Anonymous'
 /** Room for a real story; the count only shows near the end. */
 const MAX = 2000
 const COLOR_LABEL: Record<NoteColor, string> = { paper: 'Paper', butter: 'Butter', kraft: 'Kraft', ink: 'Ink' }
@@ -58,7 +60,7 @@ export function Compose({
 
   const open = () => {
     setError('')
-    setName((n) => n || storedName())
+    setName((n) => (n && n !== ANONYMOUS ? n : storedName()))
     setStep('name')
   }
   const close = () => {
@@ -70,8 +72,11 @@ export function Compose({
     e.preventDefault()
     if (busy) return
     const typed = name.trim()
+    // No name: signed as Anonymous, straight on to the message.
     if (!typed) {
-      setError('Please enter your name first.')
+      setError('')
+      setName(ANONYMOUS)
+      setStep('write')
       return
     }
     setBusy(true)
@@ -158,7 +163,7 @@ export function Compose({
       {step === 'name' && (
         <form onSubmit={submitName} noValidate>
           <label htmlFor={ids.name} className="label mb-2 block">
-            Step 1 of 3 · Who are you?
+            Step 1 of 3 · Who are you? <span className="normal-case">(optional)</span>
           </label>
           <input
             id={ids.name}
@@ -167,8 +172,7 @@ export function Compose({
             maxLength={40}
             autoComplete="given-name"
             autoFocus
-            required
-            placeholder="Your name"
+            placeholder="Your name, or leave it blank"
             className="w-full border-b border-ink/30 bg-transparent py-1.5 text-base placeholder:text-ink-soft/60 focus:border-ink focus:outline-none"
           />
           {error && <p className="mt-3 text-sm font-medium text-ink">{error}</p>}
