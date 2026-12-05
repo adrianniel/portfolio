@@ -842,6 +842,12 @@
     top: var(--y);
     width: 184px;
     min-height: 120px;
+    &.is-long {
+      width: 248px;
+    }
+    &.is-xl {
+      width: 320px;
+    }
     translate: -50% -50%;
     rotate: var(--tilt);
     padding: 14px 14px 10px;

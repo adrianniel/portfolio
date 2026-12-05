@@ -84,7 +84,7 @@ function StickyNote({
 
   return (
     <div
-      className={`note note-${note.color} ${movable ? 'is-movable' : ''} ${fresh ? 'is-fresh' : ''}`}
+      className={`note note-${note.color} ${noteSize(note.message)} ${movable ? 'is-movable' : ''} ${fresh ? 'is-fresh' : ''}`}
       style={style}
       data-note={note.id}
       data-say={`${note.name} says this about Niel.`}
@@ -123,6 +123,9 @@ function StickyNote({
     </div>
   )
 }
+
+/** Longer messages get a wider note, so a story stays readable instead of a tall strip. */
+const noteSize = (message: string) => (message.length > 700 ? 'is-xl' : message.length > 260 ? 'is-long' : '')
 
 export function Board() {
   const { notes, status } = useBoard()
@@ -274,7 +277,7 @@ export function Board() {
           ))}
           {placing && ghost && (
             <div
-              className={`note note-${placing.color} is-ghost`}
+              className={`note note-${placing.color} ${noteSize(placing.message)} is-ghost`}
               style={{ '--x': `${ghost.x}px`, '--y': `${ghost.y}px`, '--tilt': `${placing.tilt}deg` } as CSSProperties}
               aria-hidden="true"
             >

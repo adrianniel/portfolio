@@ -20,7 +20,8 @@ export type Placing = {
 }
 
 const NAME_KEY = 'pinboard-name'
-const MAX = 280
+/** Room for a real story; the count only shows near the end. */
+const MAX = 2000
 const COLOR_LABEL: Record<NoteColor, string> = { paper: 'Paper', butter: 'Butter', kraft: 'Kraft', ink: 'Ink' }
 
 function storedName() {
@@ -188,14 +189,14 @@ export function Compose({
           <label htmlFor={ids.message} className="label mb-2 flex justify-between">
             <span>Step 2 of 3 · About Niel</span>
             <span aria-live="polite">
-              {message.length}/{MAX}
+              {message.length > MAX - 300 ? `${message.length}/${MAX}` : ''}
             </span>
           </label>
           <textarea
             id={ids.message}
             value={message}
             onChange={(e) => setMessage(e.target.value.slice(0, MAX))}
-            rows={4}
+            rows={5}
             autoFocus
             required
             placeholder="What is Niel like? How you know him, what he is good at, a story…"
