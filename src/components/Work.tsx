@@ -215,6 +215,19 @@ function ProjectView({ slug }: { slug: string }) {
                 </ul>
               </div>
             )}
+            {project.team && (
+              <div data-say={`Made by the ${project.team.name} team.`} data-perch="text">
+                <p className="label mb-1.5">Developed by {project.team.name}</p>
+                <ul className="space-y-2.5">
+                  {project.team.members.map((m) => (
+                    <li key={m.name} className="text-[0.95rem] leading-snug">
+                      {m.name}
+                      <span className="mt-0.5 block text-sm text-ink-soft">{m.role}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div data-say="Built with all of this." data-perch="text">
               <p className="label mb-1.5">Built with</p>
               <p className="text-[0.95rem] leading-snug">{project.stack.join(' · ')}</p>

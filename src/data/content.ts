@@ -35,6 +35,8 @@ export type Project = {
   tag?: string
   /** Niel's part in it, when it was a team effort: one line per role and period. */
   roles?: { role: string; period: string }[]
+  /** The team that made it, when it was a team: its name and who did what. */
+  team?: { name: string; members: { name: string; role: string }[] }
   /** One line for the hover preview in the projects index. */
   short: string
   summary: string
@@ -60,6 +62,14 @@ export const projects: Project[] = [
     slug: 'iqueue',
     name: 'iQueue',
     year: '2026',
+    team: {
+      name: 'PRIMODEV',
+      members: [
+        { name: 'Niel Adrian Garig', role: 'Developer' },
+        { name: 'Joyce Elizabeth Ebarle', role: 'System analyst' },
+        { name: 'Mary Katherine Bondad', role: 'Documentation' },
+      ],
+    },
     status: 'In progress',
     kind: 'Mobile + web',
     short: 'Campus queues without the standing in line: app, portal and live board.',
