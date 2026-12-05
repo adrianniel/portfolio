@@ -41,6 +41,8 @@ const CURSOR_REST_MS = 7000
 /** The circle around the cursor she keeps to: about 300px on a laptop. */
 const cursorRadius = () => clamp(window.innerWidth * 0.22, 220, 340)
 const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+/** Text she may sit on when keeping up with a reader on a phone. */
+const PLAIN_TEXT = '#view h1, #view h2, #view h3, #view p, #view li > span, #view dt, #view dd, #view figcaption span'
 
 /** Hello, by the visitor's own clock. */
 function greeting() {
@@ -556,15 +558,29 @@ export class GuideController {
     return label && isShown(label) ? label : null
   }
 
-  /** Perches on screen right now (the open view first, then the sidebar), measured. */
-  private candidates(): { el: HTMLElement; p: Point }[] {
+  /**
+   * Perches on screen right now (the open view first, then the sidebar), measured.
+   * On touch screens (no mouse to stay near) any line of text in the view counts
+   * too, so wherever the reader has scrolled she can land close by. Those plain
+   * lines are `plain`: she only goes to them to keep up with the reader, never
+   * to tour them one by one.
+   */
+  private candidates(): { el: HTMLElement; p: Point; plain?: boolean }[] {
     const inView = [...document.querySelectorAll<HTMLElement>('#view [data-say]')]
     const aside = [...document.querySelectorAll<HTMLElement>('aside [data-say]')]
-    return [...inView, ...aside].flatMap((el) => {
+    const said = [...inView, ...aside].flatMap((el) => {
       if (!isShown(el)) return []
       const p = this.anchor(el)
       return this.visible(p) ? [{ el, p }] : []
     })
+    if (this.cursor) return said
+    const plain = [...document.querySelectorAll<HTMLElement>(PLAIN_TEXT)].flatMap((el) => {
+      if (el.closest('[data-say], .board-shell, dialog, button, .guide-bubble') || !el.textContent?.trim() || !isShown(el)) return []
+      el.dataset.perch ??= 'text'
+      const p = this.anchor(el)
+      return this.visible(p) ? [{ el, p, plain: true }] : []
+    })
+    return [...said, ...plain]
   }
 
   private cursorActive() {
@@ -582,7 +598,8 @@ export class GuideController {
    */
   private choose(mustMove: boolean): HTMLElement | null {
     let all = this.candidates().filter((c) => c.el !== this.spot)
-    const fresh = (list: typeof all) => list.find((c) => !this.seen.has(c.el))?.el
+    // Plain lines are never "new things to see"; they only keep her near the reader.
+    const fresh = (list: typeof all) => list.find((c) => !c.plain && !this.seen.has(c.el))?.el
     const cursor = this.cursor
     const byCursor = (list: typeof all) => (cursor ? [...list].sort((x, y) => dist(x.p, cursor) - dist(y.p, cursor)) : list)
 
@@ -592,6 +609,11 @@ export class GuideController {
       if (inView.length) all = byCursor(inView)
       return fresh(all) ?? all[0]?.el ?? null
     }
+
+    // The projects list: one project at a time, top to bottom, each with its story.
+    const rows = all.filter((c) => c.el.hasAttribute('data-project-row'))
+    const nextRow = fresh(rows)
+    if (nextRow) return nextRow
 
     if (cursor && this.cursorActive()) {
       const sorted = byCursor(all)
@@ -607,18 +629,34 @@ export class GuideController {
       return fresh(beyond) ?? fresh(all) ?? (mustMove ? all[0]?.el : null) ?? null
     }
 
-    return fresh(all) ?? (mustMove ? all[0]?.el : null) ?? null
+    // Touch: something new first; if she must move (the reader scrolled away
+    // from her), the text nearest the middle of the screen, so she stays in view.
+    if (mustMove) {
+      const middle = { x: window.innerWidth / 2, y: window.innerHeight * 0.45 }
+      const near = [...all].sort((x, y) => dist(x.p, middle) - dist(y.p, middle))
+      return fresh(all.filter((c) => Math.abs(c.p.y - middle.y) < window.innerHeight * 0.4)) ?? near[0]?.el ?? null
+    }
+    return fresh(all) ?? null
   }
 
   /** Flies to the next thing worth seeing, or rests if there is nothing new. */
   private tour(line?: string, mustMove = false) {
     if (this.night || this.held?.dragging) return
     if (mustMove && line) this.introduced = true
+    // Already sitting on a project whose story she has not told yet: tell it here first.
+    const here = this.spot
+    if (!line && !mustMove && here instanceof HTMLElement && here.hasAttribute('data-project-row') && !this.seen.has(here) && !this.flight) {
+      this.seen.add(here)
+      this.say(here.dataset.say ?? '')
+      this.scheduleNext(8500)
+      return
+    }
     const next = this.choose(mustMove)
     if (next) {
       // Something new gets her line; a hop back to the reader is quiet.
       const says = line ?? (this.seen.has(next) ? '' : (next.dataset.say ?? ''))
-      this.seen.add(next)
+      // Only count it as seen once its own line was said (not when she landed there with a greeting).
+      if (!line) this.seen.add(next)
       this.fly(next, says)
       return
     }

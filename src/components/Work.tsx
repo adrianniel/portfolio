@@ -60,7 +60,8 @@ function WorkList() {
               <span className="font-dot text-xl leading-none font-black">{pad(i + 1)}</span>
               <span>
                 <span
-                  data-say={project.guide}
+                  data-say={project.story}
+                  data-project-row
                   data-perch="text"
                   className="font-display block text-[clamp(1.6rem,4.2vw,2.3rem)] leading-none tracking-[-0.01em] transition-transform duration-500 ease-out-expo group-hover:translate-x-1.5">
                   {project.name}

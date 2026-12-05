@@ -44,6 +44,8 @@ export type Project = {
   note: string
   /** What Pako, the guide bird, says about it. */
   guide: string
+  /** Pako's little story about it, told as she visits each project in the list. */
+  story: string
   stack: string[]
   image: ImageKey
   links: { label: string; href: string }[]
@@ -65,6 +67,7 @@ export const projects: Project[] = [
       'Queue management for campus offices: a student mobile app, an admin portal and a live display board, so nobody has to stand in line to wait.',
     note: 'What I am building right now. Real students, real lines, real deadlines.',
     guide: 'iQueue: so nobody has to stand in line.',
+    story: 'iQueue is what Niel is building now: students get a queue number on their phone, so nobody has to stand in line at campus offices.',
     stack: ['Expo', 'React Native', 'Next.js', 'Express', 'Prisma', 'MariaDB'],
     image: 'projects/iqueue',
     photos: [
@@ -88,6 +91,7 @@ export const projects: Project[] = [
       'A floating water buddy for Windows. A little bottle with a face docks at the edge of the screen, fills up as you drink, and reminds you to take a break.',
     note: 'It sits at the edge of your screen and reminds you to drink water while you work.',
     guide: 'Tumbli is a water buddy. Like me, but a bottle!',
+    story: "Tumbli is a little bottle with a face that sits on your Windows screen and reminds you to drink water. It's on the Microsoft Store!",
     stack: ['Tauri 2', 'Rust', 'React', 'TypeScript', 'Vite'],
     image: 'projects/tumbli',
     videos: [
@@ -112,6 +116,7 @@ export const projects: Project[] = [
       'Point of sale and inventory for a pharmacy: barcodes, batch and expiry tracking, and screens for owners, admins and cashiers.',
     note: 'Used behind a real counter every day.',
     guide: 'This one runs a real pharmacy counter.',
+    story: 'Dagohoy Pharmacy runs a real pharmacy counter every day: sales, barcodes, batches and expiry dates.',
     stack: ['React', 'TypeScript', 'Vite', 'NestJS', 'MySQL'],
     image: 'projects/dagohoy',
     links: [
@@ -132,6 +137,7 @@ export const projects: Project[] = [
       'Inventory and profit tracking for small shops: stock in batches with their own prices, and sales on credit paid in installments.',
     note: 'Many shops share one app, and row-level security keeps each one to itself.',
     guide: 'StockFlow: know your stock, know your profit.',
+    story: 'StockFlow helps small shops know their stock and their profit, even when customers pay in installments.',
     stack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Supabase'],
     image: 'projects/stockflow',
     links: [
@@ -155,6 +161,7 @@ export const projects: Project[] = [
       'Local Irrigation System Assessment for BISU Bilar. Farmer surveys plotted on a map, reports for the irrigation office, and AI-assisted analysis.',
     note: 'Built for farmers in Bohol. My favorite kind of user.',
     guide: 'L.I.S.A. helps farmers right here in Bohol.',
+    story: 'L.I.S.A. maps irrigation surveys for farmers here in Bohol. Niel built it with a team: the backend first, now the front end.',
     stack: ['React', 'Express', 'OpenLayers', 'MySQL'],
     image: 'projects/lisa',
     links: [{ label: 'Visit site', href: 'https://lisa.bisubilar.org/' }],
