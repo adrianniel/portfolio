@@ -126,7 +126,7 @@ const FACTS = [
   'Niel loves photography too.',
   'Niel started coding on his phone in high school.',
   "Niel is a consistent dean's lister.",
-  'Niel graduated with high honors in high school.',
+  'Niel once dreamed of becoming a seaman.',
   "Niel's favorite fruit is durian. Yes, durian.",
   'Niel was born in Mandaue City, Cebu.',
 ]
