@@ -158,9 +158,9 @@ export const projects: Project[] = [
     kind: 'Web system',
     short: 'For the National Irrigation Administration: assessing local irrigation systems, from water flow to maintenance.',
     summary:
-      'Local Irrigator System Assessment, built for the National Irrigation Administration (NIA): a system to evaluate, monitor and analyze local irrigation systems. It brings together water flow, soil moisture, irrigation schedules and maintenance records, so farmers, irrigation managers and local authorities can see how well water is distributed, find leaks and repairs, and plan better.',
+      'Local Irrigation System Assessment, built for the National Irrigation Administration (NIA): a system to evaluate, monitor and analyze local irrigation systems. It brings together water flow, soil moisture, irrigation schedules and maintenance records, so farmers, irrigation managers and local authorities can see how well water is distributed, find leaks and repairs, and plan better.',
     featured:
-      'Local Irrigator System Assessment for the NIA: checks how local irrigation systems perform, so they can save water and plan repairs.',
+      'Local Irrigation System Assessment for the NIA: checks how local irrigation systems perform, so they can save water and plan repairs.',
     note: 'Less wasted water, better harvests, and irrigation that lasts for the communities that depend on it.',
     guide: 'L.I.S.A. keeps an eye on irrigation systems for the NIA.',
     story: 'L.I.S.A. is for the National Irrigation Administration: it checks how well local irrigation systems work, so leaks get spotted and water is saved. Niel built it with a team: the backend first, now the front end.',
