@@ -152,7 +152,7 @@ export const projects: Project[] = [
     tag: 'Collaborative project',
     roles: [
       { role: 'Backend developer (Assistant project leader)', period: 'Phase 3 · 2025–2026' },
-      { role: 'Front-end developer (Project developer)', period: 'Phase 4 · 2026–2027' },
+      { role: 'Front-end developer (Project leader)', period: 'Phase 4 · 2026–2027' },
     ],
     status: 'Live',
     kind: 'Web system',
