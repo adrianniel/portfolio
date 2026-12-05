@@ -9,13 +9,15 @@ function devApi(): Plugin {
     name: 'dev-api',
     apply: 'serve',
     configureServer(server) {
-      server.middlewares.use('/api/contributions', async (_req, res) => {
-        const mod = await server.ssrLoadModule('/api/contributions.ts')
-        const response: Response = await mod.GET()
-        res.statusCode = response.status
-        res.setHeader('Content-Type', 'application/json')
-        res.end(await response.text())
-      })
+      for (const name of ['contributions', 'typing']) {
+        server.middlewares.use(`/api/${name}`, async (_req, res) => {
+          const mod = await server.ssrLoadModule(`/api/${name}.ts`)
+          const response: Response = await mod.GET()
+          res.statusCode = response.status
+          res.setHeader('Content-Type', 'application/json')
+          res.end(await response.text())
+        })
+      }
     },
   }
 }

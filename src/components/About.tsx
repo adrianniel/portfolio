@@ -1,4 +1,5 @@
 import { stack } from '../data/content'
+import { TypingStats } from './TypingStats'
 import { Reveal } from './Reveal'
 import { View } from './View'
 import { to } from '../lib/router'
@@ -36,6 +37,7 @@ export function About() {
               <dd className="text-[0.95rem] leading-snug">{g.items.join(' · ')}</dd>
             </div>
           ))}
+          <TypingStats variant="compact" />
         </dl>
       </div>
     </View>
